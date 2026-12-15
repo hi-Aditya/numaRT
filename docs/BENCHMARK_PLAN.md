@@ -218,15 +218,25 @@ Code: `benchmarks/{stats,baseline_pool,exec,segarray,workloads,harness,calibrate
   `MPOL_INTERLEAVE`, plots. `selftest` does not include E.
 
 ### Known limitations of the harness
-- `stream`/`random` at `--scale small|tiny` are far below 4x LLC on most machines; rows carry
-  `size_ok` (0/1) and `meta.txt` records the reported LLC. Only `--scale full` (>= 1 GiB/array)
-  is meant for evidence, and even then confirm by the calibration bandwidth plateau.
-- Tasks spawned by `tree` go through `std::function` for every configuration (equal for all, but it
-  adds a heap allocation per node); `pfor` leaf counts differ by configuration, so `empty` reports
-  tasks actually executed.
-- Placement variants on one node are indistinguishable; the runner executes one placement there.
-- Compact worker placement fills node 0 first; scaling beyond one node therefore always crosses the
-  boundary at the same worker count, by design.
+- **Sizing.** `--scale full` now sizes stream arrays and the random table to >= 4x the largest cache the machine
+  reports (and at least 1 GiB / 2 GiB), capped at ~40 % of available memory. If memory forces it below 4x LLC,
+  the run prints a warning and the rows carry `size_ok = 0`. `small`/`tiny` are far below that and warn too. A VM's
+  reported LLC is the host's figure and may overstate (or understate) what the guest can use: confirm with the
+  calibration bandwidth plateau.
+- **Per-task allocation.** `spawn()` takes a fixed 48-byte inline `SpawnFn` (trivially copyable closures only), so
+  each configuration pays exactly one heap allocation per spawned task (Runtime: its `Task`; B: its queue entry).
+  An earlier version used `std::function` and charged the Runtime configurations a second allocation, which would
+  have biased the B-vs-Bp comparison against the runtime. A (sequential) pays none, which is fair for a reference.
+- **Sequential reference.** A now gets the same number of rounds as every other configuration unless one reference run
+  times `reps` rounds beyond `a_budget_s` (default 120 s), in which case it is cut to `a_reps` (5).
+- **Worker placement.** Sweeps default to `--spread compact` (fills node 0 first, so the node boundary is crossed at
+  a known worker count). `--spread balanced` spreads workers across nodes at every count; the choice is in `meta.txt`.
+- `pfor` leaf counts differ by configuration, so `empty` reports tasks actually executed (inherent).
+- Placement variants on one node are indistinguishable, so the runner executes one placement there (inherent).
+- Configuration E is not run under gcc's TSan: libgomp is uninstrumented and produces false races (inherent;
+  it runs in every other build).
+- Timing on VMs is noisy (shared host, no governor visibility). The harness measures that noise (MAD, adaptive
+  rounds) but cannot remove it; only T2 bare-metal data can answer the central question.
 
 ### How the harness itself was validated (Phase 5)
 - `tests/test_bench.cpp` (27 tests), `numart_bench selftest` (every workload x configuration x placement x

@@ -31,6 +31,7 @@ struct Opts {
   size_t calib_mib = 0, stream_mib = 0, table_mib = 0;
   std::uint64_t seed = 1;
   bool force_placements = false;
+  numart::NodeSpread spread = numart::NodeSpread::Compact;
 };
 
 std::vector<std::string> split(const std::string& s) {
@@ -63,6 +64,12 @@ Opts parse(int argc, char** argv) {
     else if (a == "--stream-mib") o.stream_mib = std::stoul(val());
     else if (a == "--table-mib") o.table_mib = std::stoul(val());
     else if (a == "--force-placements") o.force_placements = true;
+    else if (a == "--spread") {
+      const std::string v = val();
+      if (v == "compact") o.spread = numart::NodeSpread::Compact;
+      else if (v == "balanced") o.spread = numart::NodeSpread::Balanced;
+      else die("--spread must be compact|balanced");
+    }
     else if (a == "--workloads") o.workloads = split(val());
     else if (a == "--threads") { o.threads.clear(); for (auto& s : split(val())) o.threads.push_back(std::stoul(s)); }
     else if (a == "--configs") {
@@ -82,22 +89,6 @@ struct Sizes {
   std::vector<size_t> grains;
 };
 
-Sizes sizes_for(const Opts& o) {
-  Sizes s{};
-  if (o.scale == "tiny") {
-    s = {1u << 16, 4, 1u << 12, 1u << 16, 1u << 16, 1u << 10, 8, 1u << 12, 2, 64, 8, {64, 4096}};
-  } else if (o.scale == "small") {
-    s = {1u << 22, 16, 1u << 18, 1u << 24, 1u << 24, 1u << 18, 32, 1u << 20, 4, 4000, 64, {64, 256, 1024, 4096, 16384, 65536}};
-  } else {
-    s = {size_t{1} << 26, 16, 1u << 22, size_t{1} << 27, size_t{1} << 28, 1u << 20, 64, size_t{1} << 22, 8, 20000, 256,
-         {64, 256, 1024, 4096, 16384, 65536}};
-  }
-  if (o.stream_mib) s.stream_n = (o.stream_mib << 20) / 8;
-  if (o.table_mib) s.table_n = (o.table_mib << 20) / 8;
-  if (o.calib_mib) s.calib_mib = o.calib_mib;
-  return s;
-}
-
 size_t llc_bytes() {
   size_t best = 0;
   for (int i = 0; i < 8; ++i) {
@@ -110,6 +101,42 @@ size_t llc_bytes() {
     best = std::max(best, v);
   }
   return best;
+}
+
+size_t mem_available_bytes() {
+  std::ifstream f("/proc/meminfo");
+  std::string k, unit;
+  size_t v;
+  while (f >> k >> v >> unit) if (k == "MemAvailable:") return v << 10;
+  return 0;
+}
+
+Sizes sizes_for(const Opts& o) {
+  Sizes s{};
+  if (o.scale == "tiny") {
+    s = {1u << 16, 4, 1u << 12, 1u << 16, 1u << 16, 1u << 10, 8, 1u << 12, 2, 64, 8, {64, 4096}};
+  } else if (o.scale == "small") {
+    s = {1u << 22, 16, 1u << 18, 1u << 24, 1u << 24, 1u << 18, 32, 1u << 20, 4, 4000, 64, {64, 256, 1024, 4096, 16384, 65536}};
+  } else {
+    s = {size_t{1} << 26, 16, 1u << 22, size_t{1} << 27, size_t{1} << 28, 1u << 20, 64, size_t{1} << 22, 8, 20000, 256,
+         {64, 256, 1024, 4096, 16384, 65536}};
+  }
+  if (o.scale == "full") {
+    // Evidence-grade sizing: every array/table >= 4x the largest cache the machine reports (and >= the
+    // defaults above), but never more than ~40 % of available memory in total. If memory forces it below
+    const size_t llc = llc_bytes(), avail = mem_available_bytes();
+    auto fit = [&](size_t want_bytes, size_t arrays) {
+      size_t bytes = std::max(want_bytes, 4 * llc);
+      if (avail) bytes = std::min(bytes, static_cast<size_t>(0.4 * static_cast<double>(avail)) / arrays);
+      return bytes / 8 / 4096 * 4096;  // whole pages of 8-byte elements
+    };
+    s.stream_n = fit(8 * s.stream_n, 3);
+    s.table_n = fit(8 * s.table_n, 1);
+  }
+  if (o.stream_mib) s.stream_n = (o.stream_mib << 20) / 8;
+  if (o.table_mib) s.table_n = (o.table_mib << 20) / 8;
+  if (o.calib_mib) s.calib_mib = o.calib_mib;
+  return s;
 }
 
 std::string slurp1(const char* path) {
@@ -284,6 +311,7 @@ void write_meta(const std::string& dir, const Opts& o, const std::string& tier, 
   m << "llc_bytes_reported: " << llc_bytes() << " (not trusted alone on VMs)\n";
   m << "scale: " << o.scale << "\nseed: " << o.seed << "\n";
   m << "stream_array_bytes: " << 8 * z.stream_n << "\nrandom_table_bytes: " << 8 * z.table_n << "\n";
+  m << "worker_spread: " << (o.spread == numart::NodeSpread::Compact ? "compact" : "balanced") << "\n";
   m << "openmp_compiled: " << (kHaveOpenMP ? "yes" : "no") << "\n";
   const std::string nb = slurp1("/proc/sys/kernel/numa_balancing");
   if (nnodes >= 2 && nb != "0") m << "WARNING: kernel.numa_balancing=" << nb << " (pages may migrate: results must be tagged)\n";
@@ -384,11 +412,18 @@ int cmd_run(Opts o, bool selftest) {
 
   const auto cells = plan_cells(o, z, sweep, placements, nn);
   const size_t llc = llc_bytes();
+  ExecOptions eo;
+  eo.spread = o.spread;
+  if (llc > 0 && (z.stream_n * 8 < 4 * llc || z.table_n * 8 < 4 * llc) && std::find(o.workloads.begin(), o.workloads.end(), "stream") != o.workloads.end()) {
+    std::cout << "WARNING: memory-bound data (" << (z.stream_n * 8 >> 10) << " KiB/array stream, " << (z.table_n * 8 >> 10)
+              << " KiB table) is below 4x the reported LLC (" << (llc >> 20) << " MiB): bandwidth/latency results may be cache results (size_ok=0 in the data)."
+              << (o.scale == "full" ? " (capped by available memory)" : " Use --scale full for evidence-grade sizes.") << std::endl;
+  }
   std::vector<CellData> done;
   int idx = 0;
   for (const auto& spec : cells) {
     ++idx;
-    const WorkerMap wm = make_worker_map(topo, spec.workers, numart::NodeSpread::Compact);
+    const WorkerMap wm = make_worker_map(topo, spec.workers, o.spread);
     std::unique_ptr<Workload> w;
     std::vector<std::unique_ptr<Exec>> execs;
     CellInfo ci;
@@ -403,7 +438,7 @@ int cmd_run(Opts o, bool selftest) {
                   << 100 * w->placement_ok << "% of pages are where the placement says: skipping (a silently unplaced result would be a lie)\n";
         continue;
       }
-      for (Cfg c : cfgs) execs.push_back(make_exec(c, spec.workers));
+      for (Cfg c : cfgs) execs.push_back(make_exec(c, spec.workers, eo));
       std::cout << "[" << idx << "/" << cells.size() << "] " << w->name << " " << w->params << " W=" << spec.workers
                 << " placement=" << ci.placement << std::endl;
       CellData cd = run_cell(*w, execs, ci, ro, &raw);

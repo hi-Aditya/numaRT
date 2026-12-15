@@ -38,6 +38,7 @@ struct RunOptions {
   int warmup = 3;
   int reps = 15;
   int a_reps = 5;
+  double a_budget_s = 120;
   int max_extra_rounds = 15;
   double mad_threshold = 0.03;
   std::uint64_t seed = 1;
@@ -178,7 +179,14 @@ inline CellData run_cell(Workload& w, std::vector<std::unique_ptr<Exec>>& execs,
 
   // Reference result from A (deep: poisoned input, full verification).
   std::uint64_t ref = 0;
-  { Row r = one_run(*ref_exec, 0, true, false, -1, true, &ref); emit(r); }
+  int a_rounds = opt.reps;
+  {
+    Row r = one_run(*ref_exec, 0, true, false, -1, true, &ref);
+    emit(r);
+    // The sequential reference is the slowest configuration; only cut its repetitions when they would
+    // blow the time budget. Otherwise it gets as many as everyone else (a tighter denominator for speedups).
+    if (r.time_s * opt.reps > opt.a_budget_s) a_rounds = std::min(opt.reps, opt.a_reps);
+  }
 
   // Warmup: page-fault populate, branch/cache warm, worker wake. Untimed but verified.
   for (auto& e : execs) {
@@ -198,7 +206,7 @@ inline CellData run_cell(Workload& w, std::vector<std::unique_ptr<Exec>>& execs,
     for (size_t i = order.size(); i > 1; --i) std::swap(order[i - 1], order[rng.next() % i]);
     for (size_t idx : order) {
       Exec& e = *execs[idx];
-      if (e.cfg() == Cfg::A && rnd >= opt.a_reps) continue;
+      if (e.cfg() == Cfg::A && rnd >= a_rounds) continue;
       const bool deep = rnd == 0 || rnd == opt.reps - 1;
       Row r = one_run(e, ref, deep, true, rnd, false, nullptr);
       emit(r);

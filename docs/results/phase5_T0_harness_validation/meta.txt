@@ -7,10 +7,11 @@ cpus_permitted: 2
 numa_nodes_with_cpus: 1
 numa_balancing: 0
 thp: always [madvise] never
-llc_bytes_reported: 272629760 (not trusted alone on VMs)
+llc_bytes_reported: 528482304 (not trusted alone on VMs)
 scale: small
 seed: 1
 stream_array_bytes: 134217728
 random_table_bytes: 134217728
+worker_spread: compact
 openmp_compiled: yes
-started: Sun Dec 13 11:48:30 2026
+started: Sun Dec 13 16:16:35 2026

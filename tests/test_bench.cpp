@@ -30,11 +30,11 @@ class DroppingExec final : public Exec {
       f(lo, std::min(e, lo + g));
     }
   }
-  void spawn(std::function<void()> t, int) override { q_.push_back(std::move(t)); }
+  void spawn(SpawnFn t, int) override { q_.push_back(t); }
   void wait() override {
     bool dropped = false;
     while (!q_.empty()) {
-      auto t = std::move(q_.back());
+      SpawnFn t = q_.back();
       q_.pop_back();
       if (!dropped && q_.size() == 1) { dropped = true; continue; }  // lost task
       t();
@@ -42,7 +42,7 @@ class DroppingExec final : public Exec {
   }
 
  private:
-  std::vector<std::function<void()>> q_;
+  std::vector<SpawnFn> q_;
 };
 
 std::vector<std::unique_ptr<Exec>> execs_of(std::initializer_list<Cfg> cs, size_t w) {
@@ -362,19 +362,50 @@ TEST(run_cell_produces_the_expected_rows_and_summaries) {
   CellInfo ci;
   ci.workers = 2;
   const CellData cd = run_cell(w, ex, ci, quick(), &raw);
-  CHECK_EQ(cd.times.at(Cfg::A).size(), size_t{2});  // a_reps
+  CHECK_EQ(cd.times.at(Cfg::A).size(), size_t{3});
   CHECK_EQ(cd.times.at(Cfg::D).size(), size_t{3});  // reps
   CHECK_EQ(cd.times.count(Cfg::S), size_t{0});
-  // rows: 1 reference + warmup(1) per cfg (4) + timed 2 + 3*3
+  // rows: 1 reference + warmup(1) per cfg (4) + timed 4*3
   size_t lines = 0;
   for (char ch : raw.str()) lines += ch == '\n';
-  CHECK_EQ(lines, size_t{1 + 4 + 2 + 9});
+  CHECK_EQ(lines, size_t{1 + 4 + 12});
   write_summary(sum, cd);
   write_comparisons(cmp, cd);
   CHECK(sum.str().find(",D,3,") != std::string::npos);
   size_t rows = 0;
   for (char ch : cmp.str()) rows += ch == '\n';
   CHECK_EQ(rows, ladder().size());
+}
+
+TEST(slow_reference_gets_fewer_rounds_only_when_over_budget) {
+  ComputeWork w(topo(), 1 << 14, 256, 2);
+  RunOptions o = quick();
+  o.reps = 4;
+  o.a_reps = 2;
+  {
+    auto ex = execs_of({Cfg::A, Cfg::C}, 2);
+    o.a_budget_s = 1e9;  // never over budget
+    CHECK_EQ(run_cell(w, ex, CellInfo{}, o, nullptr).times.at(Cfg::A).size(), size_t{4});
+  }
+  {
+    auto ex = execs_of({Cfg::A, Cfg::C}, 2);
+    o.a_budget_s = 0.0;  // always over budget
+    const CellData cd = run_cell(w, ex, CellInfo{}, o, nullptr);
+    CHECK_EQ(cd.times.at(Cfg::A).size(), size_t{2});
+    CHECK_EQ(cd.times.at(Cfg::C).size(), size_t{4});
+  }
+}
+
+TEST(spawnfn_is_allocation_free_and_copyable) {
+  int hits = 0;
+  std::uint64_t big[4] = {1, 2, 3, 4};
+  auto f = [&hits, big] { hits += static_cast<int>(big[3]); };  // 40 bytes of captures
+  static_assert(sizeof(f) <= SpawnFn::kCapacity);
+  SpawnFn a(f), b = a;
+  CHECK(static_cast<bool>(a) && !static_cast<bool>(SpawnFn{}));
+  a();
+  b();
+  CHECK_EQ(hits, 8);
 }
 
 TEST(single_node_never_yields_a_topology_comparison) {

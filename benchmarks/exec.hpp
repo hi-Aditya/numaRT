@@ -8,8 +8,11 @@
 #include <functional>
 #include <memory>
 #include <optional>
+#include <cstddef>
+#include <new>
 #include <stdexcept>
 #include <string>
+#include <type_traits>
 #include <vector>
 
 #include "baseline_pool.hpp"
@@ -56,6 +59,26 @@ RangeFn range_ref(F& f) {
   return {&f, [](void* c, size_t lo, size_t hi) { (*static_cast<F*>(c))(lo, hi); }};
 }
 
+// Fixed-size inline callable for spawn(): no heap allocation of its own, so every configuration pays
+// exactly the allocation its own queue needs (Runtime: one Task; B: one std::function target) instead of
+class SpawnFn {
+ public:
+  static constexpr size_t kCapacity = 48;
+  SpawnFn() = default;
+  template <class F>
+    requires(std::is_trivially_copyable_v<F> && sizeof(F) <= kCapacity && alignof(F) <= alignof(std::max_align_t) &&
+             std::is_invocable_v<F&>)
+  SpawnFn(F f) : call_([](void* p) { (*static_cast<F*>(p))(); }) {  // NOLINT: implicit on purpose (lambda -> SpawnFn)
+    ::new (static_cast<void*>(buf_)) F(f);
+  }
+  void operator()() { call_(buf_); }
+  explicit operator bool() const { return call_ != nullptr; }
+
+ private:
+  alignas(std::max_align_t) unsigned char buf_[kCapacity] = {};
+  void (*call_)(void*) = nullptr;
+};
+
 // Scheduler counters. Only the Runtime-based configurations have them (valid == false otherwise).
 struct Counters {
   bool valid = false;
@@ -98,7 +121,7 @@ class Exec {
   virtual void pfor(size_t b, size_t e, size_t grain, RangeFn f) = 0;
   // Fire-and-forget task, may be called from inside a task. node_hint < 0 = none (ignored by
   // configurations without per-node queues). Completion is awaited with wait().
-  virtual void spawn(std::function<void()> t, int node_hint) = 0;
+  virtual void spawn(SpawnFn t, int node_hint) = 0;
   virtual void wait() = 0;
   virtual Counters counters() const { return {}; }
 };
@@ -113,17 +136,17 @@ class SeqExec final : public Exec {
     const size_t g = std::max<size_t>(1, grain);
     for (size_t lo = b; lo < e; lo += g) f(lo, std::min(e, lo + g));
   }
-  void spawn(std::function<void()> t, int) override { stack_.push_back(std::move(t)); }
+  void spawn(SpawnFn t, int) override { stack_.push_back(t); }
   void wait() override {
     while (!stack_.empty()) {
-      auto t = std::move(stack_.back());
+      SpawnFn t = stack_.back();
       stack_.pop_back();
       t();
     }
   }
 
  private:
-  std::vector<std::function<void()>> stack_;
+  std::vector<SpawnFn> stack_;
 };
 
 class PoolExec final : public Exec {
@@ -139,7 +162,7 @@ class PoolExec final : public Exec {
     }
     pool_.wait();
   }
-  void spawn(std::function<void()> t, int) override { pool_.submit(std::move(t)); }
+  void spawn(SpawnFn t, int) override { pool_.submit([t]() mutable { t(); }); }
   void wait() override { pool_.wait(); }
 
  private:
@@ -154,8 +177,8 @@ class RtExec final : public Exec {
   void pfor(size_t b, size_t e, size_t grain, RangeFn f) override {
     rt_.parallel_for(b, e, grain, [f](size_t lo, size_t hi) { f(lo, hi); });
   }
-  void spawn(std::function<void()> t, int node_hint) override {
-    rt_.submit([t = std::move(t)]() mutable { t(); }, numart::SubmitOptions{node_hint});
+  void spawn(SpawnFn t, int node_hint) override {
+    rt_.submit([t]() mutable { t(); }, numart::SubmitOptions{node_hint});
   }
   void wait() override { rt_.wait(); }
   Counters counters() const override {
@@ -208,7 +231,7 @@ class OmpExec final : public Exec {
       f(lo, std::min(e, lo + g));
     }
   }
-  void spawn(std::function<void()>, int) override { throw std::logic_error("OpenMP configuration has no spawn()"); }
+  void spawn(SpawnFn, int) override { throw std::logic_error("OpenMP configuration has no spawn()"); }
   void wait() override {}
 
  private:
