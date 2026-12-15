@@ -163,9 +163,9 @@ unconditionally, called by `begin_shutdown()` (if `pending == 0`) and by whichev
 `finish_one()` drops `pending` to 0 while `state != Running`. Workers exit only
 when `state != Running && pending == 0` (state is read first; see Shutdown).
 
-**Phase 3 will need an addition**, not a redesign: with stealing, a producer should
-also wake one *idle* worker (preferably on the target's node) so someone can steal.
-That is the cost/benefit question Phase 3 must measure; it is not decided yet.
+**Phase 3 added exactly that** (see section 7b): after a push to a worker that is
+awake, one parked worker is woken, preferring the target's node. Cost and benefit
+are quantified in `docs/PROFILE_PHASE3.md`.
 
 TSan note: no `atomic_thread_fence`; ordering comes from seq_cst operations and
 mutexes only.
@@ -364,6 +364,39 @@ std::vector<int> page_nodes(const void* p, size_t bytes, size_t stride); // move
   the shipped library contains no perturbation code.
 - With no stealing, external submits distribute round-robin (exactly, in a test).
   Phase 3 replaces that assertion with conservation checks.
+
+## 7b. Phase 3 implementation notes (what is actually built)
+- **One scheduler, three victim orders** (`StealPolicy`): `None` (own queue only; the
+  static-partitioning baseline for H2), `Random` (one group of every other worker,
+  cycled from a random start), `TopologyAware` (same-node peers, then remote nodes
+  by increasing `Topology::node_distance`; equal distances share a group; unknown
+  distance sorts last). `build_victim_orders` is a pure function and unit-tested,
+  including a 300-topology property test.
+- **Steal classification uses the real topology, not the policy**: a steal is
+  "same node" iff thief and victim share a node, so `Random` and `TopologyAware`
+  are compared on the same scale.
+- **Worker loop**: pop own (LIFO) -> `steal_sweep` (FIFO, skips victims whose
+  `size_hint` is 0 without locking) -> after `spin_sweeps` empty sweeps (with a
+  `yield` between) park. Spinning is bounded by construction.
+- **Wake-for-steal**: after a push, if the target worker is asleep it is notified;
+  otherwise, if any worker is parked, one is woken (TopologyAware: the target's
+  node first). Pure performance: liveness never depends on it because a target
+  always drains its own queue. Parking rechecks every queue the worker may steal
+  from (own + victims), **not** all queues: under `None` foreign work must not
+  keep a worker awake (tested).
+- **`parallel_for`**: contiguous block per worker (block k -> worker k*W/chunks),
+  recursive halving onto the worker's own queue, own latch (`remaining`, done flag
+  under a mutex so the stack-allocated state is never touched after the caller
+  returns). No cancellation; first exception rethrown by `parallel_for`; never-
+  submitted iterations (shutdown mid-seeding) are released from the latch.
+- **Stats**: per-worker single-writer counters (relaxed load+store); steal
+  same/remote, failed steals (hint said non-empty, pop found nothing), empty
+  sweeps, parks, hint on/off node, queue-lock acquisitions and contended
+  acquisitions; with `detailed_stats`: busy, idle, queue-wait ns; OS: CPU
+  migrations and context switches since pinning (final values kept after shutdown).
+- **Not built**: `remote_steal_min_queue` and steal-half (no multi-node data to
+  justify them); see `docs/PROFILE_PHASE3.md` for the T0 overhead profile and the
+  lock-free-deque decision (not proposed).
 
 ## 8. Known limits of this design (stated up front)
 - Mutex deques will cap scalability at very small grains; accepted per the brief.

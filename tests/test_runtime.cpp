@@ -11,50 +11,15 @@
 #include <thread>
 
 #include "numart/runtime.hpp"
+#include "synth_topology.hpp"
 #include "test_harness.hpp"
 
 using namespace numart;
+using namespace tsupport;
 using namespace std::chrono_literals;
 using Ints = std::vector<int>;
 
 namespace {
-
-using CoreGroups = std::vector<std::vector<int>>;
-
-// Build a Topology by hand. nodes[n] = core groups of node n (node ids 0..N-1).
-Topology synth(const std::vector<CoreGroups>& nodes) {
-  Topology t;
-  int core = 0;
-  for (size_t n = 0; n < nodes.size(); ++n) {
-    NodeInfo ni;
-    ni.id = static_cast<int>(n);
-    for (const auto& grp : nodes[n]) {
-      for (int id : grp) {
-        CpuInfo c;
-        c.id = id;
-        c.core = core;
-        c.package = static_cast<int>(n);
-        c.node = static_cast<int>(n);
-        c.smt_siblings = grp;
-        t.cpus.push_back(c);
-        ni.cpus.push_back(id);
-      }
-      ++core;
-    }
-    std::sort(ni.cpus.begin(), ni.cpus.end());
-    t.nodes.push_back(std::move(ni));
-    t.allowed_mem_nodes.push_back(static_cast<int>(n));
-  }
-  std::sort(t.cpus.begin(), t.cpus.end(), [](const CpuInfo& a, const CpuInfo& b) { return a.id < b.id; });
-  t.numa_info_available = nodes.size() > 1;
-  return t;
-}
-
-CoreGroups cores(int first, int k) {
-  CoreGroups g;
-  for (int i = 0; i < k; ++i) g.push_back({first + i});
-  return g;
-}
 
 Ints cpus_of(const std::vector<WorkerPlacement>& p) {
   Ints v;
@@ -65,12 +30,6 @@ Ints nodes_of(const std::vector<WorkerPlacement>& p) {
   Ints v;
   for (const auto& w : p) v.push_back(w.node);
   return v;
-}
-
-Config cfgN(size_t n) {
-  Config c;
-  c.workers = n;
-  return c;
 }
 
 int thread_count() {
@@ -343,8 +302,10 @@ TEST(large_task_volume) {
 }
 
 TEST(external_submits_round_robin_when_there_is_no_stealing) {
-  // Phase-2-specific: with no stealing, distribution is exactly round-robin.
-  Runtime rt(cfgN(4));
+  // StealPolicy::None (static partitioning): distribution is exactly round-robin.
+  Config c = cfgN(4);
+  c.steal = StealPolicy::None;
+  Runtime rt(c);
   for (int i = 0; i < 400; ++i) rt.submit([] {});
   rt.wait();
   Stats s = rt.stats();
@@ -569,6 +530,7 @@ TEST(default_config_matches_plan_and_diagnostics_render) {
 TEST(preferred_node_routes_to_that_nodes_workers) {
   Config c = cfgN(4);
   c.pin = false;  // synthetic cpus do not exist here
+  c.steal = StealPolicy::None;
   c.topology_override = synth({cores(0, 2), cores(2, 2)});
   Runtime rt(c);
   CHECK_EQ(nodes_of(rt.placement()), (Ints{0, 0, 1, 1}));
@@ -578,7 +540,7 @@ TEST(preferred_node_routes_to_that_nodes_workers) {
     rt.submit([&per] { per[static_cast<size_t>(Runtime::current_worker_id())].fetch_add(1); },
               SubmitOptions{.preferred_node = 1});
   rt.wait();
-  CHECK_EQ(per[0].load() + per[1].load(), 0);  // no stealing in Phase 2: strict
+  CHECK_EQ(per[0].load() + per[1].load(), 0);  // no stealing: strict
   CHECK_EQ(per[2].load() + per[3].load(), 400);
 
   // Hint from inside a worker, to the other node.

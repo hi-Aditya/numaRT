@@ -12,6 +12,7 @@ endif()
 
 option(NUMART_BUILD_TESTS "Build tests" ON)
 option(NUMART_BUILD_EXAMPLES "Build examples" ON)
+option(NUMART_BUILD_BENCHMARKS "Build benchmarks" ON)
 # Sanitizer selection, e.g. -DNUMART_SANITIZE=address,undefined  or  =thread
 set(NUMART_SANITIZE "" CACHE STRING "Value for -fsanitize= (empty = none)")
 
@@ -41,6 +42,10 @@ endif()
 
 if(NUMART_BUILD_EXAMPLES)
   add_subdirectory(examples)
+endif()
+
+if(NUMART_BUILD_BENCHMARKS)
+  add_subdirectory(benchmarks)
 endif()
 
 if(NUMART_BUILD_TESTS)

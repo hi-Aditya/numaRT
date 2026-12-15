@@ -8,9 +8,11 @@
 
 #include "numart/detail/sched_point.hpp"
 #include "numart/runtime.hpp"
+#include "synth_topology.hpp"
 #include "test_harness.hpp"
 
 using namespace numart;
+using namespace tsupport;
 using namespace std::chrono_literals;
 
 namespace {
@@ -21,10 +23,14 @@ int env_int(const char* name, int def) {
 const int kSeeds = env_int("NUMART_STRESS_SEEDS", 6);
 const int kScale = env_int("NUMART_STRESS_SCALE", 1);
 
-Config cfgN(size_t n) {
-  Config c;
-  c.workers = n;
-  return c;
+template <class Pred>
+bool wait_until(Pred pred, std::chrono::milliseconds limit) {  // polls, so the caller's thread sleeps
+  const auto end = std::chrono::steady_clock::now() + limit;
+  while (!pred()) {
+    if (std::chrono::steady_clock::now() > end) return false;
+    std::this_thread::sleep_for(std::chrono::microseconds(150));
+  }
+  return true;
 }
 
 struct SeedScope {
@@ -152,6 +158,149 @@ TEST(lifecycle_with_pending_tasks_under_perturbation) {
       for (int k = 0; k < 30; ++k) { rt.submit([&ran] { ran.fetch_add(1); }); submitted.fetch_add(1); }
     }  // destroyed immediately with work pending
     CHECK_EQ(ran.load(), submitted.load());
+  }
+}
+
+// ------------------------------------------------------------ Phase 3: stealing
+
+TEST(steal_heavy_all_work_on_one_queue_exactly_once_under_perturbation) {
+  for (auto pol : {StealPolicy::TopologyAware, StealPolicy::Random}) {
+    for (int seed = 1; seed <= kSeeds; ++seed) {
+      SeedScope ss(seed);
+      constexpr int N = 4000;
+      std::vector<std::atomic<int>> slot(N);
+      Config c = cfgN(8);  // 8 workers on 2 cpus
+      c.steal = pol;
+      Runtime rt(c);
+      rt.submit([&] {
+        for (int i = 0; i < N; ++i) rt.submit([&slot, i] { slot[static_cast<size_t>(i)].fetch_add(1); });
+      });
+      rt.wait();
+      int bad = 0;
+      for (auto& x : slot) if (x.load() != 1) ++bad;
+      CHECK_EQ(bad, 0);
+      Stats st = rt.stats();
+      CHECK_EQ(st.executed_total(), static_cast<std::uint64_t>(N + 1));
+    }
+  }
+}
+
+TEST(parked_thieves_are_always_woken_for_work_stuck_behind_a_busy_worker) {
+  for (auto pol : {StealPolicy::TopologyAware, StealPolicy::Random}) {
+    for (int seed = 1; seed <= kSeeds; ++seed) {
+      SeedScope ss(seed);
+      std::mt19937 rng(static_cast<unsigned>(seed));
+      Config c = cfgN(4);
+      c.steal = pol;
+      Runtime rt(c);
+      for (int round = 0; round < 25 * kScale; ++round) {
+        if (rng() % 2) std::this_thread::sleep_for(std::chrono::microseconds(rng() % 1500));  // let some park
+        std::atomic<int> done{0};
+        std::atomic<bool> stuck{false};
+        rt.submit([&] {
+          for (int i = 0; i < 16; ++i) rt.submit([&done] { done.fetch_add(1); });
+          if (!wait_until([&] { return done.load() == 16; }, std::chrono::seconds(10))) stuck.store(true);
+        });
+        rt.wait();
+        CHECK(!stuck.load());
+      }
+    }
+  }
+}
+
+TEST(mixed_hints_and_stealing_lose_nothing_and_account_every_hint) {
+  Topology topo = synth({cores(0, 2), cores(2, 2)});
+  for (int seed = 1; seed <= kSeeds; ++seed) {
+    SeedScope ss(seed);
+    Config c = cfgN(4);
+    c.pin = false;
+    c.topology_override = topo;
+    Runtime rt(c);
+    std::atomic<long> submitted{0}, ran{0}, hinted{0};
+    std::vector<std::thread> producers;
+    for (int t = 0; t < 3; ++t)
+      producers.emplace_back([&, t] {
+        std::mt19937 rng(static_cast<unsigned>(seed * 31 + t));
+        auto hint = [&rng] { static const int h[] = {-1, 0, 1, 7}; return h[rng() % 4]; };
+        for (int i = 0; i < 800 * kScale; ++i) {
+          const int h = hint();
+          submitted.fetch_add(1);
+          if (h >= 0) hinted.fetch_add(1);
+          rt.submit(
+              [&, child_hint = hint(), spawn = (rng() % 8 == 0)] {
+                ran.fetch_add(1);
+                if (spawn) {
+                  submitted.fetch_add(1);
+                  if (child_hint >= 0) hinted.fetch_add(1);
+                  rt.submit([&ran] { ran.fetch_add(1); }, SubmitOptions{.preferred_node = child_hint});
+                }
+              },
+              SubmitOptions{.preferred_node = h});
+        }
+      });
+    for (auto& p : producers) p.join();
+    rt.wait();
+    CHECK_EQ(ran.load(), submitted.load());
+    Stats st = rt.stats();
+    CHECK_EQ(st.executed_total(), static_cast<std::uint64_t>(submitted.load()));
+    std::uint64_t on = 0, off = 0;
+    for (const auto& w : st.workers) { on += w.hinted_on_node; off += w.hinted_off_node; }
+    CHECK_EQ(on + off, static_cast<std::uint64_t>(hinted.load()));
+  }
+}
+
+TEST(parallel_for_exactly_once_under_perturbation_with_random_shapes) {
+  for (auto pol : {StealPolicy::TopologyAware, StealPolicy::Random, StealPolicy::None}) {
+    for (int seed = 1; seed <= kSeeds; ++seed) {
+      SeedScope ss(seed);
+      std::mt19937 rng(static_cast<unsigned>(seed));
+      Config c = cfgN(4);
+      c.steal = pol;
+      Runtime rt(c);
+      for (int rep = 0; rep < 30 * kScale; ++rep) {
+        const size_t b = rng() % 50, n = rng() % 2000, grain = rng() % 100;
+        std::vector<std::atomic<int>> hit(b + n + 1);
+        rt.parallel_for(b, b + n, grain, [&](size_t lo, size_t hi) {
+          for (size_t i = lo; i < hi; ++i) hit[i].fetch_add(1);
+        });
+        int bad = 0;
+        for (size_t i = 0; i < hit.size(); ++i) if (hit[i].load() != ((i >= b && i < b + n) ? 1 : 0)) ++bad;
+        CHECK_EQ(bad, 0);
+      }
+    }
+  }
+}
+
+TEST(parallel_for_racing_shutdown_never_returns_with_work_still_running) {
+  // If parallel_for returned (or threw) while a chunk still ran, the stack-allocated loop state
+  // and the body's captures would be used after free; ASan/TSan would flag it. Also: no hang.
+  for (int seed = 1; seed <= kSeeds; ++seed) {
+    SeedScope ss(seed);
+    std::mt19937 rng(static_cast<unsigned>(seed));
+    for (int it = 0; it < 40 * kScale; ++it) {
+      Runtime rt(cfgN(3));
+      std::atomic<long> complete{0}, interrupted{0};
+      std::thread caller([&] {
+        for (;;) {
+          std::vector<std::atomic<int>> hit(300);
+          try {
+            rt.parallel_for(0, 300, 7, [&](size_t lo, size_t hi) { for (size_t i = lo; i < hi; ++i) hit[i].fetch_add(1); });
+            int bad = 0;
+            for (auto& h : hit) if (h.load() != 1) ++bad;
+            if (bad) std::abort();
+            complete.fetch_add(1);
+          } catch (const std::runtime_error&) {
+            for (auto& h : hit) if (h.load() > 1) std::abort();  // partial is fine, duplicates are not
+            interrupted.fetch_add(1);
+            return;
+          }
+        }
+      });
+      std::this_thread::sleep_for(std::chrono::microseconds(rng() % 600));
+      rt.shutdown();
+      caller.join();
+      CHECK_EQ(interrupted.load(), 1L);
+    }
   }
 }
 
