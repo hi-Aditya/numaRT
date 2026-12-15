@@ -1,7 +1,8 @@
 # NumaRT
 
 Topology-aware parallel execution runtime (Linux, C++20). Design and plan: `docs/`.
-Status: Phase 5 (benchmark harness) complete; no result set exists yet; see `docs/ROADMAP.md`.
+Status: Phase 6 (final validation) complete except the T2 result set: the central question is **unanswered** (`docs/RESULTS.md`).
+Defend-it notes for the ten quality items: `docs/DEFEND.md`.
 Correctness has been validated on an emulated 2-node machine (T1, `scripts/t1/run_t1.sh`).
 Benchmarks: `numart_bench` (`docs/BENCHMARK_PLAN.md` section 9), one-command T2 runner `scripts/run_t2.sh`.
 No NUMA PERFORMANCE claim exists yet: emulated timing is meaningless and no real multi-node hardware (T2) has been used.

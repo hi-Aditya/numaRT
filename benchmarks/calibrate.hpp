@@ -28,6 +28,12 @@ inline bool classify_asymmetry(double bw_ratio, double lat_ratio) {
   return (bw && bw_ratio >= 1.5) || (lat && lat_ratio >= 1.5);
 }
 
+// Noise veto: a calibration whose repetitions disagree by more than this (max/min) cannot certify anything.
+constexpr double kMaxCalibSpread = 1.25;
+inline bool certify_asymmetry(double bw_ratio, double lat_ratio, double spread) {
+  return classify_asymmetry(bw_ratio, lat_ratio) && spread <= kMaxCalibSpread;
+}
+
 struct CalibResult {
   std::vector<int> nodes;                    // nodes with cpus and allocatable memory
   std::vector<std::vector<double>> bw_gbs;
@@ -188,15 +194,19 @@ inline CalibResult calibrate(const numart::Topology& topo, size_t mib, int reps,
     }
     r.bw_ratio = (lb / nl) / (rb / nr);
     r.lat_ratio = (rl / nr) / (ll / nl);
-    r.asymmetric = classify_asymmetry(r.bw_ratio, r.lat_ratio);
-    if (r.asymmetric) {
+    r.asymmetric = certify_asymmetry(r.bw_ratio, r.lat_ratio, r.max_spread);
+    if (!r.asymmetric && classify_asymmetry(r.bw_ratio, r.lat_ratio)) {
+      b << "INCONCLUSIVE LOCAL/REMOTE ASYMMETRY (bandwidth ratio " << r.bw_ratio << "x, latency ratio " << r.lat_ratio
+        << "x) but repetitions disagree by up to " << r.max_spread << "x (limit " << kMaxCalibSpread
+        << "x): not certified; repeat on an idle machine";
+    } else if (r.asymmetric) {
       b << "ASYMMETRY MEASURED: local/remote bandwidth " << r.bw_ratio << "x, remote/local latency " << r.lat_ratio << "x";
     } else {
       b << "NO LOCAL/REMOTE ASYMMETRY MEASURED (bandwidth ratio " << r.bw_ratio << "x, latency ratio " << r.lat_ratio
         << "x; needs both >= 1.10x or either >= 1.5x): NUMA effects are not expected to be measurable on this "
            "machine; read every C-vs-D and placement result with that in mind";
     }
-    if (r.max_spread > 1.25) b << " [calibration noisy: worst repetition spread " << r.max_spread << "x]";
+    if (r.max_spread > kMaxCalibSpread) b << " [calibration noisy: worst repetition spread " << r.max_spread << "x]";
   }
   r.banner = b.str();
   return r;

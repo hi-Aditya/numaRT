@@ -1,0 +1,24 @@
+soak start 2026-12-13T12:46:30Z budget=32min dirs=[<build-root>/cfg/plain <build-root>/cfg/asan <build-root>/cfg/tsan <build-root>/cfg/clang-tsan] host=vm 6.18.44-fc-v1607
+iter=1 dir=<build-root>/cfg/plain seed_base=801148 seeds=12 scale=3 stress_rc=0 other_suites_rc=0 secs=14
+iter=2 dir=<build-root>/cfg/asan seed_base=656974 seeds=6 scale=2 stress_rc=0 other_suites_rc=0 secs=11
+iter=3 dir=<build-root>/cfg/tsan seed_base=770107 seeds=3 scale=1 stress_rc=0 other_suites_rc=0 secs=10
+iter=4 dir=<build-root>/cfg/clang-tsan seed_base=697953 seeds=3 scale=1 stress_rc=0 other_suites_rc=0 secs=10
+iter=5 dir=<build-root>/cfg/plain seed_base=256747 seeds=12 scale=3 stress_rc=0 other_suites_rc=0 secs=14
+iter=6 dir=<build-root>/cfg/asan seed_base=887799 seeds=6 scale=2 stress_rc=0 other_suites_rc=0 secs=10
+iter=7 dir=<build-root>/cfg/tsan seed_base=300637 seeds=3 scale=1 stress_rc=0 other_suites_rc=0 secs=9
+iter=8 dir=<build-root>/cfg/clang-tsan seed_base=346910 seeds=3 scale=1 stress_rc=0 other_suites_rc=0 secs=9
+iter=9 dir=<build-root>/cfg/plain seed_base=977061 seeds=12 scale=3 stress_rc=0 other_suites_rc=0 secs=14
+iter=10 dir=<build-root>/cfg/asan seed_base=894095 seeds=6 scale=2 stress_rc=0 other_suites_rc=0 secs=11
+iter=11 dir=<build-root>/cfg/tsan seed_base=270180 seeds=3 scale=1 stress_rc=0 other_suites_rc=0 secs=9
+iter=12 dir=<build-root>/cfg/clang-tsan seed_base=848064 seeds=3 scale=1 stress_rc=0 other_suites_rc=0 secs=9
+iter=13 dir=<build-root>/cfg/plain seed_base=428408 seeds=12 scale=3 stress_rc=0 other_suites_rc=0 secs=14
+iter=14 dir=<build-root>/cfg/asan seed_base=823501 seeds=6 scale=2 stress_rc=0 other_suites_rc=0 secs=10
+iter=15 dir=<build-root>/cfg/tsan seed_base=802561 seeds=3 scale=1 stress_rc=0 other_suites_rc=0 secs=9
+iter=16 dir=<build-root>/cfg/clang-tsan seed_base=82480 seeds=3 scale=1 stress_rc=0 other_suites_rc=0 secs=9
+iter=17 dir=<build-root>/cfg/plain seed_base=263720 seeds=12 scale=3 stress_rc=0 other_suites_rc=0 secs=13
+iter=18 dir=<build-root>/cfg/asan seed_base=575843 seeds=6 scale=2 stress_rc=0 other_suites_rc=0 secs=11
+iter=19 dir=<build-root>/cfg/tsan seed_base=355144 seeds=3 scale=1 stress_rc=0 other_suites_rc=0 secs=9
+iter=20 dir=<build-root>/cfg/clang-tsan seed_base=330187 seeds=3 scale=1 stress_rc=0 other_suites_rc=0 secs=9
+iter=21 dir=<build-root>/cfg/plain seed_base=99411 seeds=12 scale=3 stress_rc=0 other_suites_rc=0 secs=12
+iter=22 dir=<build-root>/cfg/asan seed_base=947051 seeds=6 scale=2 stress_rc=0 other_suites_rc=0 secs=11
+iter=23 dir=<build-root>/cfg/tsan seed_base=928038 seeds=3 scale=1 stress_rc=0 other_suites_rc=0 secs=9

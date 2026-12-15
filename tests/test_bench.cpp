@@ -587,6 +587,11 @@ TEST(adaptive_rounds_extend_for_noisy_cells_and_stay_bounded) {
 }
 
 TEST(asymmetry_needs_agreement_or_a_large_effect) {
+  CHECK(certify_asymmetry(1.8, 1.7, 1.05));
+  CHECK(certify_asymmetry(1.8, 1.7, kMaxCalibSpread));        // boundary, inclusive
+  CHECK(!certify_asymmetry(1.55, 1.38, 1.88));
+  CHECK(!certify_asymmetry(1.8, 1.7, kMaxCalibSpread + 0.01));
+  CHECK(!certify_asymmetry(1.0, 1.0, 1.0));
   CHECK(classify_asymmetry(1.8, 1.7));    // real NUMA: both metrics agree
   CHECK(classify_asymmetry(1.10, 1.10));  // boundary, inclusive
   CHECK(!classify_asymmetry(1.14, 1.02));

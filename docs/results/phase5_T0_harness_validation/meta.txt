@@ -14,4 +14,4 @@ stream_array_bytes: 134217728
 random_table_bytes: 134217728
 worker_spread: compact
 openmp_compiled: yes
-started: Sun Dec 13 16:16:35 2026
+started: Sun Dec 13 22:25:33 2026

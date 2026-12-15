@@ -1,6 +1,6 @@
 # NumaRT — Benchmark Plan (Phase 0 proposal)
 
-Status: **harness implemented (Phase 5); no result set exists.** This file keeps the
+Status: **harness implemented (Phase 5); no T2 result set exists** (T0 illustration only, see `RESULTS.md`). This file keeps the
 Phase 0 proposal text; section 9 records what was built and where it deviates. No
 benchmark number is written into any document unless a run produced it, and nothing
 measured so far counts as evidence about NUMA (single-node T0 + emulated T1 only).
@@ -249,3 +249,13 @@ Code: `benchmarks/{stats,baseline_pool,exec,segarray,workloads,harness,calibrate
 - Bugs found by this process, all fixed: a use-after-scope in `SegArray::init` (ASan), undefined behaviour in
   the stream checksum on poisoned data (UBSan), a calibration rule that declared NUMA asymmetry on an emulated
   machine (T1), a pointer-chase check that was only "tested" by accident (mutation), and a guest-init argv limit.
+
+## 10. Phase 6 additions
+
+- `numart_bench summarize --out DIR` re-derives `summary.csv`, `comparisons.csv` and `placement_comparisons.csv` from
+  `raw.csv` and `meta.txt` alone and reports whether each is identical to the file the run wrote. Raw values are rounded to
+  their on-disk precision before any statistic is computed, which is what makes this exact. Round-trip test:
+  `tables_rederived_from_raw_csv_alone_equal_the_ones_written_during_the_run`.
+- Calibration noise veto: an asymmetry is certified only if the repetitions agree within 1.25x (`certify_asymmetry`).
+  Found at T1: the emulated guest printed "ASYMMETRY MEASURED" (1.55x / 1.38x) alongside a 1.88x repetition spread.
+  Such a result is now `INCONCLUSIVE`.

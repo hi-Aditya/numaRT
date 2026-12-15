@@ -1,18 +1,18 @@
-c[0mSeaBIOS (version 1.16.3-debian-1.16.3-2)
+c[?7l[2J[0mSeaBIOS (version 1.16.3-debian-1.16.3-2)
 
 
 iPXE (https://ipxe.org) 00:02.0 CA00 PCI2.10 PnP PMM+7EFCAB90+7EF0AB90 CA00
-Press Ctrl-B to configure iPXE (PCI 00:02.0)...                                                                               
+Press Ctrl-B to configure iPXE (PCI 00:02.0)...                                                                               
 
 
-Booting from ROM..c=== T1 GUEST BEGIN ===
+Booting from ROM..c[?7l[2J=== T1 GUEST BEGIN ===
 Linux version 7.0.0-44-generic (buildd@lcy02-amd64-109) (x86_64-linux-gnu-gcc-13 (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0, GNU ld (GNU Binutils for Ubuntu) 2.42) #44~24.04.1-Ubuntu SMP PREEMPT_DYNAMIC Tue Nov 10 20:33:11 UTC 2
 --- nodes:
 node0 cpulist: 0-1
-Node 0 MemTotal:        1030296 kB
+Node 0 MemTotal:         981436 kB
 node0 distance: 10 20
 node1 cpulist: 2-3
-Node 1 MemTotal:         981268 kB
+Node 1 MemTotal:        1030128 kB
 node1 distance: 20 10
 --- numa_balancing / thp:
 1
@@ -221,20 +221,21 @@ permitted cpus: 4, physical cores: 4, numa nodes: 2
 [  OK  ] calibration_runs_checks_itself_and_labels_a_single_node
 [  OK  ] calibration_detects_corrupted_data_and_broken_chase_inputs
 [  OK  ] pointer_chase_verifies_that_it_walked_one_full_cycle
+[  OK  ] tables_rederived_from_raw_csv_alone_equal_the_ones_written_during_the_run
 [  OK  ] adaptive_rounds_extend_for_noisy_cells_and_stay_bounded
 [  OK  ] asymmetry_needs_agreement_or_a_large_effect
 [  OK  ] firsttouch_check_places_on_the_initialising_nodes_with_a_control
-29 run, 0 failed, 0 skipped
+30 run, 0 failed, 0 skipped
 === EXIT 0 /tests/test_bench
 === RUN /tests/numart_bench calibrate --tier T1 --out /tmp/c --calib-mib 8 --reps 3
-ASYMMETRY MEASURED: local/remote bandwidth 1.55x, remote/local latency 1.38x [calibration noisy: worst repetition spread 1.88x]
-  cpus on node 0 -> memory on node 0:     4.59 GB/s      72.0 ns/hop
-  cpus on node 0 -> memory on node 1:     3.62 GB/s      52.0 ns/hop
-  cpus on node 1 -> memory on node 0:     4.53 GB/s     238.6 ns/hop
-  cpus on node 1 -> memory on node 1:     8.03 GB/s     138.7 ns/hop
+NO LOCAL/REMOTE ASYMMETRY MEASURED (bandwidth ratio 0.97x, latency ratio 1.29x; needs both >= 1.10x or either >= 1.5x): NUMA effects are not expected to be measurable on this machine; read every C-vs-D and placement result with that in mind [calibration noisy: worst repetition spread 3.38x]
+  cpus on node 0 -> memory on node 0:     3.74 GB/s     163.5 ns/hop
+  cpus on node 0 -> memory on node 1:     4.31 GB/s     109.7 ns/hop
+  cpus on node 1 -> memory on node 0:     3.08 GB/s     338.7 ns/hop
+  cpus on node 1 -> memory on node 1:     3.44 GB/s     185.0 ns/hop
 === EXIT 0 /tests/numart_bench calibrate --tier T1 --out /tmp/c --calib-mib 8 --reps 3
 === FILE /tmp/c/calibration_verdict.txt
-ASYMMETRY MEASURED: local/remote bandwidth 1.55x, remote/local latency 1.38x [calibration noisy: worst repetition spread 1.88x]
+NO LOCAL/REMOTE ASYMMETRY MEASURED (bandwidth ratio 0.97x, latency ratio 1.29x; needs both >= 1.10x or either >= 1.5x): NUMA effects are not expected to be measurable on this machine; read every C-vs-D and placement result with that in mind [calibration noisy: worst repetition spread 3.38x]
 === RUN /tests/numart_bench firsttouch --tier T1 --out /tmp/f
 first-touch: 100% of pages on the initialising thread's node; control 100% on the first node
 === EXIT 0 /tests/numart_bench firsttouch --tier T1 --out /tmp/f
@@ -319,170 +320,170 @@ random_table_bytes: 524288
 worker_spread: compact
 openmp_compiled: no
 WARNING: kernel.numa_balancing=1 (pages may migrate: results must be tagged)
-started: Sun Dec 13 10:46:10 2026
+started: Sun Dec 13 17:01:15 2026
 === FILE /tmp/s/placement_comparisons.csv
 tier,workload,params,workers,cfg,x_placement,y_placement,median_x_s,median_y_s,time_reduction_pct,verdict
-T1,random_affine,table=65536;tasks=1024;reads=8;grain=16,1,A,owner,single,0.000277194,0.000161505,41.7357519,no measurable difference
-T1,random_affine,table=65536;tasks=1024;reads=8;grain=16,1,B,owner,single,0.000749704,0.000523264,30.2039205,no measurable difference
-T1,random_affine,table=65536;tasks=1024;reads=8;grain=16,1,Bp,owner,single,0.001043146,0.000454047,56.4733029,y faster
-T1,random_affine,table=65536;tasks=1024;reads=8;grain=16,1,C,owner,single,0.000782874,0.000581862,25.6761624,y faster
-T1,random_affine,table=65536;tasks=1024;reads=8;grain=16,1,D,owner,single,0.000819034,0.000346418,57.7040758,y faster
-T1,random_affine,table=65536;tasks=1024;reads=8;grain=16,1,S,owner,single,0.000699387,0.000310617,55.58725,y faster
-T1,random_affine,table=65536;tasks=1024;reads=8;grain=16,1,A,owner,interleave,0.000277194,0.000396842,-30.1500345,no measurable difference
-T1,random_affine,table=65536;tasks=1024;reads=8;grain=16,1,B,owner,interleave,0.000749704,0.001081126,-30.6552613,x faster
-T1,random_affine,table=65536;tasks=1024;reads=8;grain=16,1,Bp,owner,interleave,0.001043146,0.000680698,34.7456636,y faster
-T1,random_affine,table=65536;tasks=1024;reads=8;grain=16,1,C,owner,interleave,0.000782874,0.000996725,-21.4553663,no measurable difference
-T1,random_affine,table=65536;tasks=1024;reads=8;grain=16,1,D,owner,interleave,0.000819034,0.000916249,-10.6101071,no measurable difference
-T1,random_affine,table=65536;tasks=1024;reads=8;grain=16,1,S,owner,interleave,0.000699387,0.000832557,-15.9953012,no measurable difference
-T1,random_affine,table=65536;tasks=1024;reads=8;grain=16,1,A,interleave,single,0.000396842,0.000161505,59.3024428,y faster
-T1,random_affine,table=65536;tasks=1024;reads=8;grain=16,1,B,interleave,single,0.001081126,0.000523264,51.600091,y faster
-T1,random_affine,table=65536;tasks=1024;reads=8;grain=16,1,Bp,interleave,single,0.000680698,0.000454047,33.2968512,y faster
-T1,random_affine,table=65536;tasks=1024;reads=8;grain=16,1,C,interleave,single,0.000996725,0.000581862,41.6226141,y faster
-T1,random_affine,table=65536;tasks=1024;reads=8;grain=16,1,D,interleave,single,0.000916249,0.000346418,62.1917186,y faster
-T1,random_affine,table=65536;tasks=1024;reads=8;grain=16,1,S,interleave,single,0.000832557,0.000310617,62.6912031,y faster
-T1,random_affine,table=65536;tasks=1024;reads=8;grain=16,4,A,owner,single,0.000185349,0.00018375,0.862696855,no measurable difference
-T1,random_affine,table=65536;tasks=1024;reads=8;grain=16,4,B,owner,single,0.000647203,0.001015483,-36.266486,no measurable difference
-T1,random_affine,table=65536;tasks=1024;reads=8;grain=16,4,Bp,owner,single,0.000611889,0.000781046,-21.6577513,x faster
-T1,random_affine,table=65536;tasks=1024;reads=8;grain=16,4,C,owner,single,0.000602575,0.000672133,-10.3488446,no measurable difference
-T1,random_affine,table=65536;tasks=1024;reads=8;grain=16,4,D,owner,single,0.000954038,0.000517796,45.7258516,no measurable difference
-T1,random_affine,table=65536;tasks=1024;reads=8;grain=16,4,S,owner,single,0.0009528,0.000895123,6.05342149,no measurable difference
-T1,random_affine,table=65536;tasks=1024;reads=8;grain=16,4,A,owner,interleave,0.000185349,0.000134768,27.2895996,no measurable difference
-T1,random_affine,table=65536;tasks=1024;reads=8;grain=16,4,B,owner,interleave,0.000647203,0.001119833,-42.2054003,no measurable difference
-T1,random_affine,table=65536;tasks=1024;reads=8;grain=16,4,Bp,owner,interleave,0.000611889,0.001021622,-40.1061254,no measurable difference
-T1,random_affine,table=65536;tasks=1024;reads=8;grain=16,4,C,owner,interleave,0.000602575,0.000895989,-32.7475002,no measurable difference
-T1,random_affine,table=65536;tasks=1024;reads=8;grain=16,4,D,owner,interleave,0.000954038,0.000881369,7.6169922,no measurable difference
-T1,random_affine,table=65536;tasks=1024;reads=8;grain=16,4,S,owner,interleave,0.0009528,0.000946846,0.624895046,no measurable difference
-T1,random_affine,table=65536;tasks=1024;reads=8;grain=16,4,A,interleave,single,0.000134768,0.00018375,-26.6568707,x faster
-T1,random_affine,table=65536;tasks=1024;reads=8;grain=16,4,B,interleave,single,0.001119833,0.001015483,9.31835372,no measurable difference
-T1,random_affine,table=65536;tasks=1024;reads=8;grain=16,4,Bp,interleave,single,0.001021622,0.000781046,23.5484357,no measurable difference
-T1,random_affine,table=65536;tasks=1024;reads=8;grain=16,4,C,interleave,single,0.000895989,0.000672133,24.9842353,no measurable difference
-T1,random_affine,table=65536;tasks=1024;reads=8;grain=16,4,D,interleave,single,0.000881369,0.000517796,41.2509403,no measurable difference
-T1,random_affine,table=65536;tasks=1024;reads=8;grain=16,4,S,interleave,single,0.000946846,0.000895123,5.46266236,no measurable difference
-T1,random_affine,table=65536;tasks=1024;reads=8;grain=16,6,A,owner,single,0.000214109,0.000163665,23.5599624,y faster
-T1,random_affine,table=65536;tasks=1024;reads=8;grain=16,6,B,owner,single,0.002051214,0.001466986,28.4820599,no measurable difference
-T1,random_affine,table=65536;tasks=1024;reads=8;grain=16,6,Bp,owner,single,0.001803262,0.000560847,68.8981967,no measurable difference
-T1,random_affine,table=65536;tasks=1024;reads=8;grain=16,6,C,owner,single,0.00082653,0.000739014,10.5883634,no measurable difference
-T1,random_affine,table=65536;tasks=1024;reads=8;grain=16,6,D,owner,single,0.001025039,0.00140761,-27.178764,no measurable difference
-T1,random_affine,table=65536;tasks=1024;reads=8;grain=16,6,S,owner,single,0.001509528,0.001046525,30.6720379,no measurable difference
-T1,random_affine,table=65536;tasks=1024;reads=8;grain=16,6,A,owner,interleave,0.000214109,0.000160243,25.1582138,no measurable difference
-T1,random_affine,table=65536;tasks=1024;reads=8;grain=16,6,B,owner,interleave,0.002051214,0.002002787,2.36089457,no measurable difference
-T1,random_affine,table=65536;tasks=1024;reads=8;grain=16,6,Bp,owner,interleave,0.001803262,0.001131483,37.2535439,no measurable difference
-T1,random_affine,table=65536;tasks=1024;reads=8;grain=16,6,C,owner,interleave,0.00082653,0.000731529,11.4939567,no measurable difference
-T1,random_affine,table=65536;tasks=1024;reads=8;grain=16,6,D,owner,interleave,0.001025039,0.00076624,25.2477223,no measurable difference
-T1,random_affine,table=65536;tasks=1024;reads=8;grain=16,6,S,owner,interleave,0.001509528,0.001206869,20.0499096,no measurable difference
-T1,random_affine,table=65536;tasks=1024;reads=8;grain=16,6,A,interleave,single,0.000160243,0.000163665,-2.09085632,no measurable difference
-T1,random_affine,table=65536;tasks=1024;reads=8;grain=16,6,B,interleave,single,0.002002787,0.001466986,26.75277,no measurable difference
-T1,random_affine,table=65536;tasks=1024;reads=8;grain=16,6,Bp,interleave,single,0.001131483,0.000560847,50.4325739,y faster
-T1,random_affine,table=65536;tasks=1024;reads=8;grain=16,6,C,interleave,single,0.000731529,0.000739014,-1.01283602,no measurable difference
-T1,random_affine,table=65536;tasks=1024;reads=8;grain=16,6,D,interleave,single,0.00076624,0.00140761,-45.5644674,no measurable difference
-T1,random_affine,table=65536;tasks=1024;reads=8;grain=16,6,S,interleave,single,0.001206869,0.001046525,13.285949,no measurable difference
-T1,random_uniform,table=65536;tasks=1024;reads=8;grain=16,1,A,owner,single,0.000207795,0.000340165,-38.9134685,x faster
-T1,random_uniform,table=65536;tasks=1024;reads=8;grain=16,1,B,owner,single,0.00064877,0.000949287,-31.6571279,x faster
-T1,random_uniform,table=65536;tasks=1024;reads=8;grain=16,1,Bp,owner,single,0.00100899,0.001001978,0.694952378,no measurable difference
-T1,random_uniform,table=65536;tasks=1024;reads=8;grain=16,1,C,owner,single,0.000551713,0.000649171,-15.0126854,no measurable difference
-T1,random_uniform,table=65536;tasks=1024;reads=8;grain=16,1,D,owner,single,0.000602168,0.001059247,-43.1513141,no measurable difference
-T1,random_uniform,table=65536;tasks=1024;reads=8;grain=16,1,S,owner,single,0.000528262,0.001013938,-47.8999702,x faster
-T1,random_uniform,table=65536;tasks=1024;reads=8;grain=16,1,A,owner,interleave,0.000207795,0.000494387,-57.9691618,x faster
-T1,random_uniform,table=65536;tasks=1024;reads=8;grain=16,1,B,owner,interleave,0.00064877,0.000784759,-17.3287595,no measurable difference
-T1,random_uniform,table=65536;tasks=1024;reads=8;grain=16,1,Bp,owner,interleave,0.00100899,0.000989053,1.97593633,no measurable difference
-T1,random_uniform,table=65536;tasks=1024;reads=8;grain=16,1,C,owner,interleave,0.000551713,0.000561024,-1.65964379,no measurable difference
-T1,random_uniform,table=65536;tasks=1024;reads=8;grain=16,1,D,owner,interleave,0.000602168,0.000565167,6.14463073,no measurable difference
-T1,random_uniform,table=65536;tasks=1024;reads=8;grain=16,1,S,owner,interleave,0.000528262,0.000662032,-20.2059719,no measurable difference
-T1,random_uniform,table=65536;tasks=1024;reads=8;grain=16,1,A,interleave,single,0.000494387,0.000340165,31.1945905,no measurable difference
-T1,random_uniform,table=65536;tasks=1024;reads=8;grain=16,1,B,interleave,single,0.000784759,0.000949287,-17.3317448,no measurable difference
-T1,random_uniform,table=65536;tasks=1024;reads=8;grain=16,1,Bp,interleave,single,0.000989053,0.001001978,-1.28994848,no measurable difference
-T1,random_uniform,table=65536;tasks=1024;reads=8;grain=16,1,C,interleave,single,0.000561024,0.000649171,-13.5783946,no measurable difference
-T1,random_uniform,table=65536;tasks=1024;reads=8;grain=16,1,D,interleave,single,0.000565167,0.001059247,-46.6444559,no measurable difference
-T1,random_uniform,table=65536;tasks=1024;reads=8;grain=16,1,S,interleave,single,0.000662032,0.001013938,-34.7068558,x faster
-T1,random_uniform,table=65536;tasks=1024;reads=8;grain=16,4,A,owner,single,0.000377611,0.000566514,-33.344807,no measurable difference
-T1,random_uniform,table=65536;tasks=1024;reads=8;grain=16,4,B,owner,single,0.001942958,0.001082824,44.2693048,y faster
-T1,random_uniform,table=65536;tasks=1024;reads=8;grain=16,4,Bp,owner,single,0.001180138,0.00124936,-5.54059679,no measurable difference
-T1,random_uniform,table=65536;tasks=1024;reads=8;grain=16,4,C,owner,single,0.001041278,0.000835531,19.7590845,no measurable difference
-T1,random_uniform,table=65536;tasks=1024;reads=8;grain=16,4,D,owner,single,0.000763397,0.000796291,-4.13090189,no measurable difference
-T1,random_uniform,table=65536;tasks=1024;reads=8;grain=16,4,S,owner,single,0.001221343,0.00142011,-13.9965918,no measurable difference
-T1,random_uniform,table=65536;tasks=1024;reads=8;grain=16,4,A,owner,interleave,0.000377611,0.0004639,-18.600776,no measurable difference
-T1,random_uniform,table=65536;tasks=1024;reads=8;grain=16,4,B,owner,interleave,0.001942958,0.000535592,72.4341957,no measurable difference
-T1,random_uniform,table=65536;tasks=1024;reads=8;grain=16,4,Bp,owner,interleave,0.001180138,0.000733631,37.8351515,no measurable difference
-T1,random_uniform,table=65536;tasks=1024;reads=8;grain=16,4,C,owner,interleave,0.001041278,0.001023065,1.74910062,no measurable difference
-T1,random_uniform,table=65536;tasks=1024;reads=8;grain=16,4,D,owner,interleave,0.000763397,0.000803784,-5.0246086,no measurable difference
-T1,random_uniform,table=65536;tasks=1024;reads=8;grain=16,4,S,owner,interleave,0.001221343,0.000916306,24.9755392,no measurable difference
-T1,random_uniform,table=65536;tasks=1024;reads=8;grain=16,4,A,interleave,single,0.0004639,0.000566514,-18.1132329,no measurable difference
-T1,random_uniform,table=65536;tasks=1024;reads=8;grain=16,4,B,interleave,single,0.000535592,0.001082824,-50.5374835,no measurable difference
-T1,random_uniform,table=65536;tasks=1024;reads=8;grain=16,4,Bp,interleave,single,0.000733631,0.00124936,-41.2794551,no measurable difference
-T1,random_uniform,table=65536;tasks=1024;reads=8;grain=16,4,C,interleave,single,0.001023065,0.000835531,18.3306046,no measurable difference
-T1,random_uniform,table=65536;tasks=1024;reads=8;grain=16,4,D,interleave,single,0.000803784,0.000796291,0.93221562,no measurable difference
-T1,random_uniform,table=65536;tasks=1024;reads=8;grain=16,4,S,interleave,single,0.000916306,0.00142011,-35.4764068,no measurable difference
-T1,random_uniform,table=65536;tasks=1024;reads=8;grain=16,6,A,owner,single,0.000490831,0.000445755,9.18360902,no measurable difference
-T1,random_uniform,table=65536;tasks=1024;reads=8;grain=16,6,B,owner,single,0.002121979,0.002214865,-4.19375447,no measurable difference
-T1,random_uniform,table=65536;tasks=1024;reads=8;grain=16,6,Bp,owner,single,0.001139432,0.0010728,5.84782593,no measurable difference
-T1,random_uniform,table=65536;tasks=1024;reads=8;grain=16,6,C,owner,single,0.001470374,0.001400474,4.75389255,no measurable difference
-T1,random_uniform,table=65536;tasks=1024;reads=8;grain=16,6,D,owner,single,0.001237629,0.001147291,7.29927951,no measurable difference
-T1,random_uniform,table=65536;tasks=1024;reads=8;grain=16,6,S,owner,single,0.001446524,0.001216578,15.8964525,no measurable difference
-T1,random_uniform,table=65536;tasks=1024;reads=8;grain=16,6,A,owner,interleave,0.000490831,0.000500095,-1.85244804,no measurable difference
-T1,random_uniform,table=65536;tasks=1024;reads=8;grain=16,6,B,owner,interleave,0.002121979,0.001235283,41.7862759,no measurable difference
-T1,random_uniform,table=65536;tasks=1024;reads=8;grain=16,6,Bp,owner,interleave,0.001139432,0.002037166,-44.0677883,no measurable difference
-T1,random_uniform,table=65536;tasks=1024;reads=8;grain=16,6,C,owner,interleave,0.001470374,0.000827413,43.7277183,no measurable difference
-T1,random_uniform,table=65536;tasks=1024;reads=8;grain=16,6,D,owner,interleave,0.001237629,0.001576166,-21.4785118,no measurable difference
-T1,random_uniform,table=65536;tasks=1024;reads=8;grain=16,6,S,owner,interleave,0.001446524,0.001008603,30.2740224,no measurable difference
-T1,random_uniform,table=65536;tasks=1024;reads=8;grain=16,6,A,interleave,single,0.000500095,0.000445755,10.8659355,no measurable difference
-T1,random_uniform,table=65536;tasks=1024;reads=8;grain=16,6,B,interleave,single,0.001235283,0.002214865,-44.2276166,no measurable difference
-T1,random_uniform,table=65536;tasks=1024;reads=8;grain=16,6,Bp,interleave,single,0.002037166,0.0010728,47.3386067,no measurable difference
-T1,random_uniform,table=65536;tasks=1024;reads=8;grain=16,6,C,interleave,single,0.000827413,0.001400474,-40.9190745,no measurable difference
-T1,random_uniform,table=65536;tasks=1024;reads=8;grain=16,6,D,interleave,single,0.001576166,0.001147291,27.2100147,no measurable difference
-T1,random_uniform,table=65536;tasks=1024;reads=8;grain=16,6,S,interleave,single,0.001008603,0.001216578,-17.0950814,no measurable difference
-T1,stream,n=65536;grain=65536,1,A,owner,single,0.000826125,0.001206999,-31.5554528,x faster
-T1,stream,n=65536;grain=65536,1,B,owner,single,0.005407771,0.005739397,-5.77806344,no measurable difference
-T1,stream,n=65536;grain=65536,1,Bp,owner,single,0.005018443,0.003662526,27.0186789,no measurable difference
-T1,stream,n=65536;grain=65536,1,C,owner,single,0.001017774,0.001449867,-29.8022508,x faster
-T1,stream,n=65536;grain=65536,1,D,owner,single,0.001081053,0.001313357,-17.6878031,x faster
-T1,stream,n=65536;grain=65536,1,S,owner,single,0.001026848,0.001586187,-35.2631184,x faster
-T1,stream,n=65536;grain=65536,1,A,owner,interleave,0.000826125,0.001453685,-43.1702879,no measurable difference
-T1,stream,n=65536;grain=65536,1,B,owner,interleave,0.005407771,0.001137663,78.9624413,y faster
-T1,stream,n=65536;grain=65536,1,Bp,owner,interleave,0.005018443,0.001376361,72.5739438,y faster
-T1,stream,n=65536;grain=65536,1,C,owner,interleave,0.001017774,0.001672306,-39.1394876,x faster
-T1,stream,n=65536;grain=65536,1,D,owner,interleave,0.001081053,0.001872652,-42.2715486,no measurable difference
-T1,stream,n=65536;grain=65536,1,S,owner,interleave,0.001026848,0.001794348,-42.7731967,x faster
-T1,stream,n=65536;grain=65536,1,A,interleave,single,0.001453685,0.001206999,16.9697011,no measurable difference
-T1,stream,n=65536;grain=65536,1,B,interleave,single,0.001137663,0.005739397,-80.1780048,x faster
-T1,stream,n=65536;grain=65536,1,Bp,interleave,single,0.001376361,0.003662526,-62.4204443,x faster
-T1,stream,n=65536;grain=65536,1,C,interleave,single,0.001672306,0.001449867,13.3013336,no measurable difference
-T1,stream,n=65536;grain=65536,1,D,interleave,single,0.001872652,0.001313357,29.8664674,no measurable difference
-T1,stream,n=65536;grain=65536,1,S,interleave,single,0.001794348,0.001586187,11.6009269,no measurable difference
-T1,stream,n=65536;grain=65536,4,A,owner,single,0.000647606,0.001251501,-48.253657,x faster
-T1,stream,n=65536;grain=65536,4,B,owner,single,0.0013231,0.001756665,-24.681143,no measurable difference
-T1,stream,n=65536;grain=65536,4,Bp,owner,single,0.001042383,0.001433091,-27.2633071,x faster
-T1,stream,n=65536;grain=65536,4,C,owner,single,0.001155811,0.001977347,-41.5473865,x faster
-T1,stream,n=65536;grain=65536,4,D,owner,single,0.001330051,0.002107225,-36.8813961,x faster
-T1,stream,n=65536;grain=65536,4,S,owner,single,0.001212697,0.001947419,-37.7279877,x faster
-T1,stream,n=65536;grain=65536,4,A,owner,interleave,0.000647606,0.000840096,-22.9128576,no measurable difference
-T1,stream,n=65536;grain=65536,4,B,owner,interleave,0.0013231,0.001431859,-7.59565013,no measurable difference
-T1,stream,n=65536;grain=65536,4,Bp,owner,interleave,0.001042383,0.001290726,-19.2405669,x faster
-T1,stream,n=65536;grain=65536,4,C,owner,interleave,0.001155811,0.001347135,-14.2022886,no measurable difference
-T1,stream,n=65536;grain=65536,4,D,owner,interleave,0.001330051,0.001014151,23.7509689,y faster
-T1,stream,n=65536;grain=65536,4,S,owner,interleave,0.001212697,0.00118152,2.57088127,no measurable difference
-T1,stream,n=65536;grain=65536,4,A,interleave,single,0.000840096,0.001251501,-32.8729262,x faster
-T1,stream,n=65536;grain=65536,4,B,interleave,single,0.001431859,0.001756665,-18.4899227,x faster
-T1,stream,n=65536;grain=65536,4,Bp,interleave,single,0.001290726,0.001433091,-9.93412142,no measurable difference
-T1,stream,n=65536;grain=65536,4,C,interleave,single,0.001347135,0.001977347,-31.8715936,x faster
-T1,stream,n=65536;grain=65536,4,D,interleave,single,0.001014151,0.002107225,-51.8726761,x faster
-T1,stream,n=65536;grain=65536,4,S,interleave,single,0.00118152,0.001947419,-39.3289272,x faster
-T1,stream,n=65536;grain=65536,6,A,owner,single,0.000756231,0.000761204,-0.653307129,no measurable difference
-T1,stream,n=65536;grain=65536,6,B,owner,single,0.003069164,0.001484303,51.6381985,y faster
-T1,stream,n=65536;grain=65536,6,Bp,owner,single,0.003040503,0.001140168,62.5006783,y faster
-T1,stream,n=65536;grain=65536,6,C,owner,single,0.001013613,0.001263506,-19.7777454,no measurable difference
-T1,stream,n=65536;grain=65536,6,D,owner,single,0.001145699,0.001077192,5.97949374,no measurable difference
-T1,stream,n=65536;grain=65536,6,S,owner,single,0.000992957,0.001419712,-30.0592655,x faster
-T1,stream,n=65536;grain=65536,6,A,owner,interleave,0.000756231,0.000662113,12.4456681,no measurable difference
-T1,stream,n=65536;grain=65536,6,B,owner,interleave,0.003069164,0.001449245,52.780464,y faster
-T1,stream,n=65536;grain=65536,6,Bp,owner,interleave,0.003040503,0.001768669,41.8297236,y faster
-T1,stream,n=65536;grain=65536,6,C,owner,interleave,0.001013613,0.001581154,-35.8941001,no measurable difference
-T1,stream,n=65536;grain=65536,6,D,owner,interleave,0.001145699,0.001364975,-16.06447,no measurable difference
-T1,stream,n=65536;grain=65536,6,S,owner,interleave,0.000992957,0.001491918,-33.4442644,x faster
-T1,stream,n=65536;grain=65536,6,A,interleave,single,0.000662113,0.000761204,-13.0176667,no measurable difference
-T1,stream,n=65536;grain=65536,6,B,interleave,single,0.001449245,0.001484303,-2.36191667,no measurable difference
-T1,stream,n=65536;grain=65536,6,Bp,interleave,single,0.001768669,0.001140168,35.5352528,no measurable difference
-T1,stream,n=65536;grain=65536,6,C,interleave,single,0.001581154,0.001263506,20.0896307,no measurable difference
-T1,stream,n=65536;grain=65536,6,D,interleave,single,0.001364975,0.001077192,21.0833898,no measurable difference
-T1,stream,n=65536;grain=65536,6,S,interleave,single,0.001491918,0.001419712,4.83981023,no measurable difference
+T1,random_affine,table=65536;tasks=1024;reads=8;grain=16,1,A,owner,single,0.000264974,0.000143746,45.7509039,no measurable difference
+T1,random_affine,table=65536;tasks=1024;reads=8;grain=16,1,B,owner,single,0.000676169,0.000905245,-25.3054146,x faster
+T1,random_affine,table=65536;tasks=1024;reads=8;grain=16,1,Bp,owner,single,0.000892026,0.000902924,-1.20696759,no measurable difference
+T1,random_affine,table=65536;tasks=1024;reads=8;grain=16,1,C,owner,single,0.000822886,0.000871239,-5.54991225,no measurable difference
+T1,random_affine,table=65536;tasks=1024;reads=8;grain=16,1,D,owner,single,0.000557739,0.000944411,-40.943191,no measurable difference
+T1,random_affine,table=65536;tasks=1024;reads=8;grain=16,1,S,owner,single,0.000779723,0.000566502,27.3457369,y faster
+T1,random_affine,table=65536;tasks=1024;reads=8;grain=16,1,A,owner,interleave,0.000264974,0.000143623,45.7973235,no measurable difference
+T1,random_affine,table=65536;tasks=1024;reads=8;grain=16,1,B,owner,interleave,0.000676169,0.000626187,7.391939,no measurable difference
+T1,random_affine,table=65536;tasks=1024;reads=8;grain=16,1,Bp,owner,interleave,0.000892026,0.00054212,39.2259867,no measurable difference
+T1,random_affine,table=65536;tasks=1024;reads=8;grain=16,1,C,owner,interleave,0.000822886,0.000414671,49.6077221,y faster
+T1,random_affine,table=65536;tasks=1024;reads=8;grain=16,1,D,owner,interleave,0.000557739,0.000292834,47.4962303,y faster
+T1,random_affine,table=65536;tasks=1024;reads=8;grain=16,1,S,owner,interleave,0.000779723,0.000287752,63.0956122,y faster
+T1,random_affine,table=65536;tasks=1024;reads=8;grain=16,1,A,interleave,single,0.000143623,0.000143746,-0.0855675984,no measurable difference
+T1,random_affine,table=65536;tasks=1024;reads=8;grain=16,1,B,interleave,single,0.000626187,0.000905245,-30.8267927,x faster
+T1,random_affine,table=65536;tasks=1024;reads=8;grain=16,1,Bp,interleave,single,0.00054212,0.000902924,-39.9595093,no measurable difference
+T1,random_affine,table=65536;tasks=1024;reads=8;grain=16,1,C,interleave,single,0.000414671,0.000871239,-52.4044493,no measurable difference
+T1,random_affine,table=65536;tasks=1024;reads=8;grain=16,1,D,interleave,single,0.000292834,0.000944411,-68.992949,x faster
+T1,random_affine,table=65536;tasks=1024;reads=8;grain=16,1,S,interleave,single,0.000287752,0.000566502,-49.205475,no measurable difference
+T1,random_affine,table=65536;tasks=1024;reads=8;grain=16,4,A,owner,single,0.00016714,0.000328937,-49.1878384,no measurable difference
+T1,random_affine,table=65536;tasks=1024;reads=8;grain=16,4,B,owner,single,0.003099729,0.000709168,77.1216129,y faster
+T1,random_affine,table=65536;tasks=1024;reads=8;grain=16,4,Bp,owner,single,0.000639782,0.00159768,-59.9555606,no measurable difference
+T1,random_affine,table=65536;tasks=1024;reads=8;grain=16,4,C,owner,single,0.000719027,0.00052688,26.7231968,no measurable difference
+T1,random_affine,table=65536;tasks=1024;reads=8;grain=16,4,D,owner,single,0.0010912,0.000642738,41.0980572,no measurable difference
+T1,random_affine,table=65536;tasks=1024;reads=8;grain=16,4,S,owner,single,0.00108086,0.000976852,9.62270784,no measurable difference
+T1,random_affine,table=65536;tasks=1024;reads=8;grain=16,4,A,owner,interleave,0.00016714,0.000181417,-7.86971453,no measurable difference
+T1,random_affine,table=65536;tasks=1024;reads=8;grain=16,4,B,owner,interleave,0.003099729,0.00133636,56.8878441,y faster
+T1,random_affine,table=65536;tasks=1024;reads=8;grain=16,4,Bp,owner,interleave,0.000639782,0.000973178,-34.258481,no measurable difference
+T1,random_affine,table=65536;tasks=1024;reads=8;grain=16,4,C,owner,interleave,0.000719027,0.000780213,-7.84221745,no measurable difference
+T1,random_affine,table=65536;tasks=1024;reads=8;grain=16,4,D,owner,interleave,0.0010912,0.001154593,-5.49050618,no measurable difference
+T1,random_affine,table=65536;tasks=1024;reads=8;grain=16,4,S,owner,interleave,0.00108086,0.001126829,-4.07950097,no measurable difference
+T1,random_affine,table=65536;tasks=1024;reads=8;grain=16,4,A,interleave,single,0.000181417,0.000328937,-44.8474936,no measurable difference
+T1,random_affine,table=65536;tasks=1024;reads=8;grain=16,4,B,interleave,single,0.00133636,0.000709168,46.9328624,no measurable difference
+T1,random_affine,table=65536;tasks=1024;reads=8;grain=16,4,Bp,interleave,single,0.000973178,0.00159768,-39.0880527,no measurable difference
+T1,random_affine,table=65536;tasks=1024;reads=8;grain=16,4,C,interleave,single,0.000780213,0.00052688,32.469723,no measurable difference
+T1,random_affine,table=65536;tasks=1024;reads=8;grain=16,4,D,interleave,single,0.001154593,0.000642738,44.332072,no measurable difference
+T1,random_affine,table=65536;tasks=1024;reads=8;grain=16,4,S,interleave,single,0.001126829,0.000976852,13.3096504,no measurable difference
+T1,random_affine,table=65536;tasks=1024;reads=8;grain=16,6,A,owner,single,0.000181077,0.000253004,-28.4291948,no measurable difference
+T1,random_affine,table=65536;tasks=1024;reads=8;grain=16,6,B,owner,single,0.003445351,0.001131607,67.155538,y faster
+T1,random_affine,table=65536;tasks=1024;reads=8;grain=16,6,Bp,owner,single,0.000869106,0.001309519,-33.6316617,no measurable difference
+T1,random_affine,table=65536;tasks=1024;reads=8;grain=16,6,C,owner,single,0.001092515,0.000910303,16.6782149,no measurable difference
+T1,random_affine,table=65536;tasks=1024;reads=8;grain=16,6,D,owner,single,0.000731538,0.000726366,0.707003601,no measurable difference
+T1,random_affine,table=65536;tasks=1024;reads=8;grain=16,6,S,owner,single,0.001719308,0.00111593,35.0942356,y faster
+T1,random_affine,table=65536;tasks=1024;reads=8;grain=16,6,A,owner,interleave,0.000181077,0.00042891,-57.7820522,no measurable difference
+T1,random_affine,table=65536;tasks=1024;reads=8;grain=16,6,B,owner,interleave,0.003445351,0.007481018,-53.9454256,no measurable difference
+T1,random_affine,table=65536;tasks=1024;reads=8;grain=16,6,Bp,owner,interleave,0.000869106,0.001038919,-16.3451626,no measurable difference
+T1,random_affine,table=65536;tasks=1024;reads=8;grain=16,6,C,owner,interleave,0.001092515,0.001535415,-28.8456215,no measurable difference
+T1,random_affine,table=65536;tasks=1024;reads=8;grain=16,6,D,owner,interleave,0.000731538,0.001232752,-40.6581372,x faster
+T1,random_affine,table=65536;tasks=1024;reads=8;grain=16,6,S,owner,interleave,0.001719308,0.001496538,12.9569571,no measurable difference
+T1,random_affine,table=65536;tasks=1024;reads=8;grain=16,6,A,interleave,single,0.00042891,0.000253004,41.0123336,no measurable difference
+T1,random_affine,table=65536;tasks=1024;reads=8;grain=16,6,B,interleave,single,0.007481018,0.001131607,84.8736228,y faster
+T1,random_affine,table=65536;tasks=1024;reads=8;grain=16,6,Bp,interleave,single,0.001038919,0.001309519,-20.6640759,no measurable difference
+T1,random_affine,table=65536;tasks=1024;reads=8;grain=16,6,C,interleave,single,0.001535415,0.000910303,40.7129017,no measurable difference
+T1,random_affine,table=65536;tasks=1024;reads=8;grain=16,6,D,interleave,single,0.001232752,0.000726366,41.0776863,no measurable difference
+T1,random_affine,table=65536;tasks=1024;reads=8;grain=16,6,S,interleave,single,0.001496538,0.00111593,25.432565,y faster
+T1,random_uniform,table=65536;tasks=1024;reads=8;grain=16,1,A,owner,single,0.00035896,0.000381007,-5.78650786,no measurable difference
+T1,random_uniform,table=65536;tasks=1024;reads=8;grain=16,1,B,owner,single,0.001134759,0.001087053,4.20406448,no measurable difference
+T1,random_uniform,table=65536;tasks=1024;reads=8;grain=16,1,Bp,owner,single,0.00112018,0.00088901,20.6368619,no measurable difference
+T1,random_uniform,table=65536;tasks=1024;reads=8;grain=16,1,C,owner,single,0.001143713,0.000790091,30.9187707,no measurable difference
+T1,random_uniform,table=65536;tasks=1024;reads=8;grain=16,1,D,owner,single,0.000843856,0.000970714,-13.0685248,no measurable difference
+T1,random_uniform,table=65536;tasks=1024;reads=8;grain=16,1,S,owner,single,0.000888435,0.000889014,-0.0651283332,no measurable difference
+T1,random_uniform,table=65536;tasks=1024;reads=8;grain=16,1,A,owner,interleave,0.00035896,0.000366889,-2.16114411,no measurable difference
+T1,random_uniform,table=65536;tasks=1024;reads=8;grain=16,1,B,owner,interleave,0.001134759,0.001247023,-9.0025605,no measurable difference
+T1,random_uniform,table=65536;tasks=1024;reads=8;grain=16,1,Bp,owner,interleave,0.00112018,0.001048869,6.36603046,no measurable difference
+T1,random_uniform,table=65536;tasks=1024;reads=8;grain=16,1,C,owner,interleave,0.001143713,0.000765858,33.0375715,no measurable difference
+T1,random_uniform,table=65536;tasks=1024;reads=8;grain=16,1,D,owner,interleave,0.000843856,0.000545464,35.3605354,no measurable difference
+T1,random_uniform,table=65536;tasks=1024;reads=8;grain=16,1,S,owner,interleave,0.000888435,0.00104009,-14.5809497,no measurable difference
+T1,random_uniform,table=65536;tasks=1024;reads=8;grain=16,1,A,interleave,single,0.000366889,0.000381007,-3.70544373,no measurable difference
+T1,random_uniform,table=65536;tasks=1024;reads=8;grain=16,1,B,interleave,single,0.001247023,0.001087053,12.8281515,no measurable difference
+T1,random_uniform,table=65536;tasks=1024;reads=8;grain=16,1,Bp,interleave,single,0.001048869,0.00088901,15.2410835,no measurable difference
+T1,random_uniform,table=65536;tasks=1024;reads=8;grain=16,1,C,interleave,single,0.000765858,0.000790091,-3.06711505,no measurable difference
+T1,random_uniform,table=65536;tasks=1024;reads=8;grain=16,1,D,interleave,single,0.000545464,0.000970714,-43.8079599,no measurable difference
+T1,random_uniform,table=65536;tasks=1024;reads=8;grain=16,1,S,interleave,single,0.00104009,0.000889014,14.5252815,no measurable difference
+T1,random_uniform,table=65536;tasks=1024;reads=8;grain=16,4,A,owner,single,0.000365352,0.000484411,-24.5780959,no measurable difference
+T1,random_uniform,table=65536;tasks=1024;reads=8;grain=16,4,B,owner,single,0.001665996,0.00065643,60.5983448,no measurable difference
+T1,random_uniform,table=65536;tasks=1024;reads=8;grain=16,4,Bp,owner,single,0.001046735,0.001213119,-13.7153898,no measurable difference
+T1,random_uniform,table=65536;tasks=1024;reads=8;grain=16,4,C,owner,single,0.001226276,0.000719588,41.3192462,no measurable difference
+T1,random_uniform,table=65536;tasks=1024;reads=8;grain=16,4,D,owner,single,0.001363675,0.001028922,24.5478578,no measurable difference
+T1,random_uniform,table=65536;tasks=1024;reads=8;grain=16,4,S,owner,single,0.001352473,0.001629324,-16.9917708,no measurable difference
+T1,random_uniform,table=65536;tasks=1024;reads=8;grain=16,4,A,owner,interleave,0.000365352,0.000381139,-4.14205841,no measurable difference
+T1,random_uniform,table=65536;tasks=1024;reads=8;grain=16,4,B,owner,interleave,0.001665996,0.001265399,24.0454959,no measurable difference
+T1,random_uniform,table=65536;tasks=1024;reads=8;grain=16,4,Bp,owner,interleave,0.001046735,0.001233534,-15.143401,no measurable difference
+T1,random_uniform,table=65536;tasks=1024;reads=8;grain=16,4,C,owner,interleave,0.001226276,0.000741128,39.5627086,y faster
+T1,random_uniform,table=65536;tasks=1024;reads=8;grain=16,4,D,owner,interleave,0.001363675,0.001024467,24.8745486,no measurable difference
+T1,random_uniform,table=65536;tasks=1024;reads=8;grain=16,4,S,owner,interleave,0.001352473,0.001479864,-8.60829103,no measurable difference
+T1,random_uniform,table=65536;tasks=1024;reads=8;grain=16,4,A,interleave,single,0.000381139,0.000484411,-21.3190865,no measurable difference
+T1,random_uniform,table=65536;tasks=1024;reads=8;grain=16,4,B,interleave,single,0.001265399,0.00065643,48.1246627,no measurable difference
+T1,random_uniform,table=65536;tasks=1024;reads=8;grain=16,4,Bp,interleave,single,0.001233534,0.001213119,1.655001,no measurable difference
+T1,random_uniform,table=65536;tasks=1024;reads=8;grain=16,4,C,interleave,single,0.000741128,0.000719588,2.90638054,no measurable difference
+T1,random_uniform,table=65536;tasks=1024;reads=8;grain=16,4,D,interleave,single,0.001024467,0.001028922,-0.432977427,no measurable difference
+T1,random_uniform,table=65536;tasks=1024;reads=8;grain=16,4,S,interleave,single,0.001479864,0.001629324,-9.17312947,no measurable difference
+T1,random_uniform,table=65536;tasks=1024;reads=8;grain=16,6,A,owner,single,0.000231762,0.000565836,-59.0407821,x faster
+T1,random_uniform,table=65536;tasks=1024;reads=8;grain=16,6,B,owner,single,0.001350923,0.001000708,25.9241274,no measurable difference
+T1,random_uniform,table=65536;tasks=1024;reads=8;grain=16,6,Bp,owner,single,0.00104871,0.001363921,-23.1106494,x faster
+T1,random_uniform,table=65536;tasks=1024;reads=8;grain=16,6,C,owner,single,0.001218708,0.001152858,5.40326313,no measurable difference
+T1,random_uniform,table=65536;tasks=1024;reads=8;grain=16,6,D,owner,single,0.000669339,0.001180761,-43.3129143,x faster
+T1,random_uniform,table=65536;tasks=1024;reads=8;grain=16,6,S,owner,single,0.001346317,0.001203036,10.6424416,no measurable difference
+T1,random_uniform,table=65536;tasks=1024;reads=8;grain=16,6,A,owner,interleave,0.000231762,0.000587666,-60.5622922,x faster
+T1,random_uniform,table=65536;tasks=1024;reads=8;grain=16,6,B,owner,interleave,0.001350923,0.002083523,-35.1615989,no measurable difference
+T1,random_uniform,table=65536;tasks=1024;reads=8;grain=16,6,Bp,owner,interleave,0.00104871,0.001014658,3.24703684,no measurable difference
+T1,random_uniform,table=65536;tasks=1024;reads=8;grain=16,6,C,owner,interleave,0.001218708,0.000968872,20.5000706,no measurable difference
+T1,random_uniform,table=65536;tasks=1024;reads=8;grain=16,6,D,owner,interleave,0.000669339,0.000879247,-23.87361,no measurable difference
+T1,random_uniform,table=65536;tasks=1024;reads=8;grain=16,6,S,owner,interleave,0.001346317,0.001248991,7.22905527,no measurable difference
+T1,random_uniform,table=65536;tasks=1024;reads=8;grain=16,6,A,interleave,single,0.000587666,0.000565836,3.71469508,no measurable difference
+T1,random_uniform,table=65536;tasks=1024;reads=8;grain=16,6,B,interleave,single,0.002083523,0.001000708,51.9703886,no measurable difference
+T1,random_uniform,table=65536;tasks=1024;reads=8;grain=16,6,Bp,interleave,single,0.001014658,0.001363921,-25.6072749,no measurable difference
+T1,random_uniform,table=65536;tasks=1024;reads=8;grain=16,6,C,interleave,single,0.000968872,0.001152858,-15.9591207,no measurable difference
+T1,random_uniform,table=65536;tasks=1024;reads=8;grain=16,6,D,interleave,single,0.000879247,0.001180761,-25.5355656,no measurable difference
+T1,random_uniform,table=65536;tasks=1024;reads=8;grain=16,6,S,interleave,single,0.001248991,0.001203036,3.67936999,no measurable difference
+T1,stream,n=65536;grain=65536,1,A,owner,single,0.004998194,0.001009468,79.803345,y faster
+T1,stream,n=65536;grain=65536,1,B,owner,single,0.006970914,0.007662369,-9.02403682,no measurable difference
+T1,stream,n=65536;grain=65536,1,Bp,owner,single,0.006853332,0.007612811,-9.97632806,x faster
+T1,stream,n=65536;grain=65536,1,C,owner,single,0.005007836,0.002037745,59.3088711,y faster
+T1,stream,n=65536;grain=65536,1,D,owner,single,0.00540821,0.001547363,71.3886295,y faster
+T1,stream,n=65536;grain=65536,1,S,owner,single,0.005451569,0.001786229,67.2345888,y faster
+T1,stream,n=65536;grain=65536,1,A,owner,interleave,0.004998194,0.000815312,83.6878681,y faster
+T1,stream,n=65536;grain=65536,1,B,owner,interleave,0.006970914,0.001187463,82.9654619,y faster
+T1,stream,n=65536;grain=65536,1,Bp,owner,interleave,0.006853332,0.001304138,80.9707453,y faster
+T1,stream,n=65536;grain=65536,1,C,owner,interleave,0.005007836,0.001287856,74.2831834,y faster
+T1,stream,n=65536;grain=65536,1,D,owner,interleave,0.00540821,0.001276917,76.3892859,y faster
+T1,stream,n=65536;grain=65536,1,S,owner,interleave,0.005451569,0.001236839,77.312238,y faster
+T1,stream,n=65536;grain=65536,1,A,interleave,single,0.000815312,0.001009468,-19.2334972,no measurable difference
+T1,stream,n=65536;grain=65536,1,B,interleave,single,0.001187463,0.007662369,-84.5026649,x faster
+T1,stream,n=65536;grain=65536,1,Bp,interleave,single,0.001304138,0.007612811,-82.8691662,x faster
+T1,stream,n=65536;grain=65536,1,C,interleave,single,0.001287856,0.002037745,-36.7999431,x faster
+T1,stream,n=65536;grain=65536,1,D,interleave,single,0.001276917,0.001547363,-17.477864,x faster
+T1,stream,n=65536;grain=65536,1,S,interleave,single,0.001236839,0.001786229,-30.7569746,x faster
+T1,stream,n=65536;grain=65536,4,A,owner,single,0.000667339,0.000607919,8.9040203,no measurable difference
+T1,stream,n=65536;grain=65536,4,B,owner,single,0.003507025,0.001227129,65.0094026,y faster
+T1,stream,n=65536;grain=65536,4,Bp,owner,single,0.003899064,0.001127075,71.0937035,y faster
+T1,stream,n=65536;grain=65536,4,C,owner,single,0.001390152,0.001141905,17.8575436,no measurable difference
+T1,stream,n=65536;grain=65536,4,D,owner,single,0.001421519,0.001108848,21.9955555,no measurable difference
+T1,stream,n=65536;grain=65536,4,S,owner,single,0.002034821,0.001116962,45.1076041,y faster
+T1,stream,n=65536;grain=65536,4,A,owner,interleave,0.000667339,0.001025569,-34.929878,no measurable difference
+T1,stream,n=65536;grain=65536,4,B,owner,interleave,0.003507025,0.001506936,57.0309308,y faster
+T1,stream,n=65536;grain=65536,4,Bp,owner,interleave,0.003899064,0.002011239,48.4173894,y faster
+T1,stream,n=65536;grain=65536,4,C,owner,interleave,0.001390152,0.00131424,5.46069782,no measurable difference
+T1,stream,n=65536;grain=65536,4,D,owner,interleave,0.001421519,0.001732418,-17.9459576,x faster
+T1,stream,n=65536;grain=65536,4,S,owner,interleave,0.002034821,0.001589893,21.8657071,no measurable difference
+T1,stream,n=65536;grain=65536,4,A,interleave,single,0.001025569,0.000607919,40.7237348,y faster
+T1,stream,n=65536;grain=65536,4,B,interleave,single,0.001506936,0.001227129,18.5679418,no measurable difference
+T1,stream,n=65536;grain=65536,4,Bp,interleave,single,0.002011239,0.001127075,43.9611603,no measurable difference
+T1,stream,n=65536;grain=65536,4,C,interleave,single,0.00131424,0.001141905,13.1129018,no measurable difference
+T1,stream,n=65536;grain=65536,4,D,interleave,single,0.001732418,0.001108848,35.9942,y faster
+T1,stream,n=65536;grain=65536,4,S,interleave,single,0.001589893,0.001116962,29.7460898,y faster
+T1,stream,n=65536;grain=65536,6,A,owner,single,0.000637327,0.000819412,-22.2214222,no measurable difference
+T1,stream,n=65536;grain=65536,6,B,owner,single,0.003557706,0.001326283,62.7208375,y faster
+T1,stream,n=65536;grain=65536,6,Bp,owner,single,0.00375552,0.001348076,64.1041454,y faster
+T1,stream,n=65536;grain=65536,6,C,owner,single,0.001226991,0.001267533,-3.19849661,no measurable difference
+T1,stream,n=65536;grain=65536,6,D,owner,single,0.001608255,0.001304769,18.8705149,y faster
+T1,stream,n=65536;grain=65536,6,S,owner,single,0.001311994,0.001299677,0.938800025,no measurable difference
+T1,stream,n=65536;grain=65536,6,A,owner,interleave,0.000637327,0.00091399,-30.269806,no measurable difference
+T1,stream,n=65536;grain=65536,6,B,owner,interleave,0.003557706,0.001153728,67.5710135,y faster
+T1,stream,n=65536;grain=65536,6,Bp,owner,interleave,0.00375552,0.001513419,59.7014794,y faster
+T1,stream,n=65536;grain=65536,6,C,owner,interleave,0.001226991,0.001114626,9.15776888,no measurable difference
+T1,stream,n=65536;grain=65536,6,D,owner,interleave,0.001608255,0.001276672,20.6175638,no measurable difference
+T1,stream,n=65536;grain=65536,6,S,owner,interleave,0.001311994,0.001440493,-8.92048764,no measurable difference
+T1,stream,n=65536;grain=65536,6,A,interleave,single,0.00091399,0.000819412,10.3478156,no measurable difference
+T1,stream,n=65536;grain=65536,6,B,interleave,single,0.001153728,0.001326283,-13.0104209,no measurable difference
+T1,stream,n=65536;grain=65536,6,Bp,interleave,single,0.001513419,0.001348076,10.9251304,no measurable difference
+T1,stream,n=65536;grain=65536,6,C,interleave,single,0.001114626,0.001267533,-12.0633546,no measurable difference
+T1,stream,n=65536;grain=65536,6,D,interleave,single,0.001276672,0.001304769,-2.153408,no measurable difference
+T1,stream,n=65536;grain=65536,6,S,interleave,single,0.001440493,0.001299677,9.77554212,no measurable difference
 === T1 GUEST END failed=0 ===
-[   46.225571] reboot: Power down
+[   50.675275] reboot: Power down
