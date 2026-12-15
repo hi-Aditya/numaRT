@@ -78,6 +78,8 @@ speedup.
   configurations; harness validated on T0 (including that it **refuses to emit a
   NUMA comparison on a 1-node machine** and tags such output "overhead
   only"); at least one complete result set from T2, committed with env capture.
+- **Status: harness DONE (T0 + T1); the T2 result set is NOT done and is the only thing
+  still open in this phase.** Reproduce with `scripts/run_t2.sh` on a real multi-node host.
 
 ### Phase 6 — Final validation  (T0 + T1 + T2)
 - Full test suite under ASan, UBSan, TSan (both compilers where possible);

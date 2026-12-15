@@ -1,0 +1,16 @@
+tier: T0
+BANNER: OVERHEAD/SCALING ONLY (single NUMA node): no locality or placement conclusion is possible
+calibration: NOT AVAILABLE
+host: vm
+kernel: 6.18.44-fc-v1607
+cpus_permitted: 2
+numa_nodes_with_cpus: 1
+numa_balancing: 0
+thp: always [madvise] never
+llc_bytes_reported: 272629760 (not trusted alone on VMs)
+scale: small
+seed: 1
+stream_array_bytes: 134217728
+random_table_bytes: 134217728
+openmp_compiled: yes
+started: Sun Dec 13 11:48:30 2026

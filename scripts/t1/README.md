@@ -14,4 +14,4 @@ suites still pass when the machine really has two nodes.
 latency/bandwidth. Do not quote any timing from a T1 run.
 
 Needs: `qemu-system-x86`, `apt-get` (downloads `linux-image-$KVER`), cmake, g++ with static libs.
-Reference run: `docs/results/phase4_T1_qemu_2node_guest.log`.
+Reference runs: `docs/results/phase4_T1_qemu_2node_guest.log` (Phase 4, memory + scheduler suites) and `docs/results/phase5_T1_qemu_2node_guest.log` (adds the benchmark harness: tests, calibration, first-touch, selftest).

@@ -49,13 +49,14 @@ int main(void) {
   while (l && fgets(line, sizeof line, l)) {
     line[strcspn(line, "\n")] = 0;
     if (!*line) continue;
+    if (strncmp(line, "cat ", 4) == 0) { printf("=== FILE %s\n", line + 4); cat(line + 4); continue; }
     printf("=== RUN %s\n", line);
     pid_t p = fork();
     if (p == 0) {
-      char* argv[8] = {0};
+      char* argv[24] = {0};
       char* s = line;
       int n = 0;
-      for (char* t = strtok(s, " "); t && n < 7; t = strtok(NULL, " ")) argv[n++] = t;
+      for (char* t = strtok(s, " "); t && n < 23; t = strtok(NULL, " ")) argv[n++] = t;
       setenv("NUMART_TEST_TIMEOUT", "1200", 1);
       execv(argv[0], argv);
       perror("execv");

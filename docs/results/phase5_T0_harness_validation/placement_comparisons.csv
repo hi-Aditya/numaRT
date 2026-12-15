@@ -1,0 +1,2 @@
+tier,workload,params,workers,cfg,x_placement,y_placement,median_x_s,median_y_s,time_reduction_pct,verdict
+# NOT MEASURED: placement comparisons need >= 2 NUMA nodes; this machine has one

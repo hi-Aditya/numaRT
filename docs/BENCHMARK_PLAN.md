@@ -1,7 +1,9 @@
 # NumaRT — Benchmark Plan (Phase 0 proposal)
 
-Status: **proposal, awaiting approval.** No benchmark has been run. No results
-exist; none will be written into any document until a run produces them.
+Status: **harness implemented (Phase 5); no result set exists.** This file keeps the
+Phase 0 proposal text; section 9 records what was built and where it deviates. No
+benchmark number is written into any document unless a run produced it, and nothing
+measured so far counts as evidence about NUMA (single-node T0 + emulated T1 only).
 
 ## 1. Hypotheses (stated before measuring)
 
@@ -174,3 +176,66 @@ T0 numbers will be labeled "harness validation, not evidence."
 - Streaming bandwidth saturates with few cores per node; thread-count sweep
   shows where, so "D didn't help" is not confused with "memory already saturated."
 - Results apply to the tested hardware generation and kernel only.
+
+## 9. What Phase 5 built (and how it differs from the proposal)
+
+Code: `benchmarks/{stats,baseline_pool,exec,segarray,workloads,harness,calibrate}.hpp`,
+`benchmarks/numart_bench.cpp`, `scripts/capture_env.sh`, `scripts/run_t2.sh`,
+`tests/test_bench.cpp`. Commands: `numart_bench calibrate | firsttouch | run | selftest`.
+
+- **Configurations:** A, B, Bp (B'), C, D as proposed, plus **S** (pinned, no stealing =
+  static partitioning, the H2 baseline) and an optional **E** (OpenMP dynamic) that is only
+  compiled when OpenMP is found (`-DNUMART_BENCH_OPENMP=OFF` to drop it). CSV spells B' as `Bp`.
+  The attribution ladder in `comparisons.csv`: B->Bp, Bp->C, C->D, S->C.
+- **Workloads:** compute-bound (grain sweep at the full machine, thread sweep at grain 4096),
+  empty-task throughput, stream triad, random access 3a (partition-affine) and 3b (uniform
+  control), irregular 4a (Pareto-like, shape 1, and the 5 %-heavy pathological case) and the
+  deterministic UTS-like spawn tree 4b (optionally with ALL roots hinted to node 0, the
+  cross-node-imbalance case for H4, only on >= 2 nodes). Every workload self-verifies against A.
+- **Placement factor:** `owner`, `single`, `interleave` (`MPOL_INTERLEAVE`, not per-page
+  binding as the proposal said) and `firsttouch` (pinned plain threads initialise). Placement is
+  MEASURED with `move_pages` after initialisation; a cell whose pages are < 99 % where claimed is
+  skipped, never recorded. `numart_bench firsttouch` is the standalone first-touch validation
+  with a negative control.
+- **Locality metric:** `remote_frac` = share of locality-defined work executed on a node other
+  than the data's measured home node (needs no hardware counters). Not defined for interleave or
+  for the 3b control.
+- **Methodology implemented:** warmup, randomised interleaving of configurations each round,
+  adaptive extra rounds while MAD > 3 % of the median, deterministic bootstrap CI of the median
+  (2000 resamples), claim rule = disjoint CIs AND >= 5 % time reduction relative to the slower
+  cell. Sequential reference A is timed for fewer rounds (5) and pinned to worker 0's cpu.
+  Page drift is sampled before/after every run (`page_drift` column).
+- **Guards (all unit-tested, see `tests/test_bench.cpp`):** checksum mismatch aborts the run (exit 3);
+  stream output is poisoned before verified runs so skipped chunks cannot pass on stale data;
+  on one node C->D is written as `not measured (single node)` and `placement_comparisons.csv`
+  holds no rows; a multi-node machine REQUIRES `--tier` (T0 refused there, T2 refused on one
+  node); comparisons carry `UNCALIBRATED` when no calibration verdict exists.
+- **Calibration rule was tightened after the T1 run:** the first rule (either metric >= 1.10x)
+  declared "asymmetry measured" on the EMULATED guest from 3 noisy bandwidth samples while latency
+  showed 1.02x. It now requires both metrics >= 1.10x or either >= 1.5x, and the banner reports
+  calibration noise. The emulated guest correctly reports no asymmetry.
+- **Not built:** hardware counters (none planned), `numactl` interleave comparisons beyond
+  `MPOL_INTERLEAVE`, plots. `selftest` does not include E.
+
+### Known limitations of the harness
+- `stream`/`random` at `--scale small|tiny` are far below 4x LLC on most machines; rows carry
+  `size_ok` (0/1) and `meta.txt` records the reported LLC. Only `--scale full` (>= 1 GiB/array)
+  is meant for evidence, and even then confirm by the calibration bandwidth plateau.
+- Tasks spawned by `tree` go through `std::function` for every configuration (equal for all, but it
+  adds a heap allocation per node); `pfor` leaf counts differ by configuration, so `empty` reports
+  tasks actually executed.
+- Placement variants on one node are indistinguishable; the runner executes one placement there.
+- Compact worker placement fills node 0 first; scaling beyond one node therefore always crosses the
+  boundary at the same worker count, by design.
+
+### How the harness itself was validated (Phase 5)
+- `tests/test_bench.cpp` (27 tests), `numart_bench selftest` (every workload x configuration x placement x
+  3 worker counts incl. oversubscribed; checksums vs A), clean under ASan+UBSan and TSan on g++ and clang++.
+  Configuration E is not run under gcc's TSan (libgomp is uninstrumented: false races).
+- Mutation testing of the harness logic (stats, guards, executors, placement, calibration): 28 mutants,
+  all killed except one equivalent mutant (H28: the volatile sink that keeps the pointer-chase loop alive is
+  redundant while the cycle check exists) and one (H22: owner-node placement ignored) that only the
+  2-node guest (T1) can kill, because on one node every placement is node 0.
+- Bugs found by this process, all fixed: a use-after-scope in `SegArray::init` (ASan), undefined behaviour in
+  the stream checksum on poisoned data (UBSan), a calibration rule that declared NUMA asymmetry on an emulated
+  machine (T1), a pointer-chase check that was only "tested" by accident (mutation), and a guest-init argv limit.

@@ -1,0 +1,485 @@
+c[0mSeaBIOS (version 1.16.3-debian-1.16.3-2)
+
+
+iPXE (https://ipxe.org) 00:02.0 CA00 PCI2.10 PnP PMM+7EFCAB90+7EF0AB90 CA00
+Press Ctrl-B to configure iPXE (PCI 00:02.0)...                                                                               
+
+
+Booting from ROM...
+c=== T1 GUEST BEGIN ===
+Linux version 7.0.0-44-generic (buildd@lcy02-amd64-109) (x86_64-linux-gnu-gcc-13 (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0, GNU ld (GNU Binutils for Ubuntu) 2.42) #44~24.04.1-Ubuntu SMP PREEMPT_DYNAMIC Tue Nov 10 20:33:11 UTC 2
+--- nodes:
+node0 cpulist: 0-1
+Node 0 MemTotal:         981436 kB
+node0 distance: 10 20
+node1 cpulist: 2-3
+Node 1 MemTotal:        1030128 kB
+node1 distance: 20 10
+--- numa_balancing / thp:
+1
+always [madvise] never
+=== RUN /tests/topo_dump
+permitted cpus: 4, physical cores: 4, numa nodes: 2
+  node 0 cpus=[0,1] distance=[10,20]
+  node 1 cpus=[2,3] distance=[20,10]
+  allocatable nodes: [0,1]
+  cpu 0: core=0 package=0 node=0 smt=[0]
+  cpu 1: core=1 package=0 node=0 smt=[1]
+  cpu 2: core=2 package=0 node=1 smt=[2]
+  cpu 3: core=3 package=0 node=1 smt=[3]
+
+=== EXIT 0 /tests/topo_dump
+=== RUN /tests/test_topology
+[  OK  ] parse_cpulist_valid
+[  OK  ] parse_cpulist_invalid
+[  OK  ] parse_cpulist_many_overlapping_ranges_is_cheap
+[  OK  ] two_node_basic
+[  OK  ] smt_pairs_typical_intel_numbering
+[  OK  ] smt_siblings_restricted_to_permitted_cpus
+[  OK  ] sparse_cpu_and_node_ids
+[  OK  ] memory_only_node_is_kept_but_has_no_cpus
+[  OK  ] cpu_only_node_has_no_allocatable_memory
+[  OK  ] no_node_directory_gives_single_synthetic_node
+[  OK  ] entirely_missing_sysfs_still_works_from_affinity
+[  OK  ] single_real_node_is_numa_info_available
+[  OK  ] offline_cpu_in_mask_is_dropped
+[  OK  ] affinity_mask_narrower_than_sysfs
+[  OK  ] affinity_restricted_to_one_node_keeps_other_node_for_memory
+[  OK  ] distance_rows_remapped_when_node_dropped
+[  OK  ] offline_node_ignored
+[  OK  ] mems_allowed_restricts_allocation_nodes
+[  OK  ] missing_proc_status_assumes_all_memory_nodes_with_warning
+[  OK  ] malformed_cpu_topology_files_degrade_per_cpu
+[  OK  ] sibling_list_excluding_self_is_distrusted
+[  OK  ] malformed_node_cpulist_collapses_to_synthetic_node
+[  OK  ] cpu_claimed_by_no_node_collapses
+[  OK  ] cpu_claimed_by_two_nodes_collapses
+[  OK  ] malformed_distance_row_is_dropped_not_fatal
+[  OK  ] malformed_online_file_is_ignored_with_warning
+[  OK  ] bad_explicit_affinity_throws
+[  OK  ] affinity_with_no_online_cpu_throws
+[  OK  ] unsorted_duplicate_affinity_is_normalized
+[  OK  ] json_and_text_render_without_crashing_and_escape_warnings
+[  OK  ] cgroup_v2_cpu_max
+[  OK  ] cgroup_v1_cfs_quota
+[  OK  ] cgroup_limit_absent_or_malformed_is_no_limit
+permitted cpus: 4, physical cores: 4, numa nodes: 2
+  node 0 cpus=[0,1] distance=[10,20]
+  node 1 cpus=[2,3] distance=[20,10]
+  allocatable nodes: [0,1]
+  cpu 0: core=0 package=0 node=0 smt=[0]
+  cpu 1: core=1 package=0 node=0 smt=[1]
+  cpu 2: core=2 package=0 node=1 smt=[2]
+  cpu 3: core=3 package=0 node=1 smt=[3]
+[  OK  ] real_system_is_consistent
+[  OK  ] real_system_respects_narrowed_affinity
+[  OK  ] real_sysfs_with_nonexistent_roots_does_not_throw
+[  OK  ] system_snapshot_is_cached
+[  OK  ] multi_node_placement_assertions_require_real_multi_node_hardware
+38 run, 0 failed, 0 skipped
+=== EXIT 0 /tests/test_topology
+=== RUN /tests/test_numa_memory
+[  OK  ] rounds_to_pages_and_reads_zero
+[  OK  ] bad_sizes_are_rejected
+[  OK  ] destruction_unmaps
+[  OK  ] move_semantics_transfer_ownership_exactly_once
+[  OK  ] memory_is_returned_to_the_os
+[  OK  ] touch_ranges_and_content_preservation
+[  OK  ] huge_pages_are_disabled_by_default
+[  OK  ] page_nodes_edge_cases
+[  OK  ] summarize_counts_everything
+[  OK  ] current_node_matches_topology_for_a_pinned_thread
+[  OK  ] first_touch_places_on_the_toucher_node
+[  OK  ] bind_wins_over_first_touch_for_every_cpu_node_and_memory_node_pair
+[  OK  ] interleave_spreads_pages_evenly
+[  OK  ] policy_is_visible_through_get_mempolicy
+[  OK  ] interleave_dedups_and_sorts_requested_nodes
+[ SKIPPED ] node_the_kernel_does_not_have_falls_back_with_a_reason: real node 1 exists: this fallback path needs a kernel without it
+[  OK  ] nodes_outside_the_topology_or_not_allowed_never_reach_the_kernel
+[  OK  ] injected_kernel_errors_fall_back_or_throw_without_leaking
+[  OK  ] nodemask_layout_matches_the_kernel_abi
+[  OK  ] memory_policy_decoding_covers_every_mode_and_ignores_mode_flags
+[  OK  ] multinode_placement_actually_differs_by_node
+20 run, 0 failed, 1 skipped
+=== EXIT 0 /tests/test_numa_memory
+=== RUN /tests/test_runtime
+[  OK  ] plan_default_uses_every_core_node_major
+[  OK  ] plan_balanced_vs_compact
+[  OK  ] plan_balanced_with_unequal_nodes
+[  OK  ] plan_smt_one_per_core_vs_all_threads
+[  OK  ] plan_sparse_cpu_ids
+[  OK  ] plan_oversubscription_reuses_cpus
+[  OK  ] plan_cgroup_limit_caps_only_the_default
+[  OK  ] plan_explicit_cpus_validated
+[  OK  ] deque_push_pop_semantics
+[  OK  ] deque_owner_and_thieves_see_each_item_exactly_once
+[  OK  ] task_is_move_only_and_unrun_tasks_are_destroyed
+[  OK  ] task_state_is_destroyed_before_wait_returns_even_if_destruction_is_slow
+[  OK  ] task_state_is_destroyed_before_wait_returns
+[  OK  ] runs_every_task_for_various_worker_counts
+[  OK  ] wait_with_nothing_submitted_returns
+[  OK  ] concurrent_submitters_each_task_exactly_once
+[  OK  ] large_task_volume
+[  OK  ] external_submits_round_robin_when_there_is_no_stealing
+[  OK  ] tasks_can_submit_children_and_wait_covers_them
+[  OK  ] wait_from_a_worker_throws_instead_of_deadlocking
+[  OK  ] submit_empty_task_throws
+[  OK  ] first_exception_wins_rest_are_counted_and_all_tasks_run
+[  OK  ] non_std_exceptions_are_captured_and_workers_survive
+[  OK  ] unwaited_exceptions_do_not_escape_shutdown_or_destructor
+[  OK  ] submit_after_shutdown_throws_and_shutdown_is_idempotent
+[  OK  ] shutdown_drains_pending_tasks
+[  OK  ] destructor_drains_pending_tasks
+[  OK  ] children_submitted_during_drain_still_run
+[  OK  ] shutdown_from_inside_a_task_only_starts_draining
+[  OK  ] repeated_create_and_destroy
+[  OK  ] failed_construction_leaves_no_threads_behind
+[  OK  ] strict_affinity_failure_throws_and_cleans_up
+[  OK  ] lenient_affinity_failure_is_reported_in_diagnostics_and_work_still_runs
+[  OK  ] pinning_is_verified_and_tasks_run_on_their_assigned_cpu
+[  OK  ] pin_false_is_reported_as_not_requested
+4 workers, steal policy: topology-aware
+  worker 0: cpu 0 node 0 pinned, observed cpu 0; steals from [1] [2,3]
+  worker 1: cpu 1 node 0 pinned, observed cpu 1; steals from [0] [2,3]
+  worker 2: cpu 2 node 1 pinned, observed cpu 2; steals from [3] [0,1]
+  worker 3: cpu 3 node 1 pinned, observed cpu 3; steals from [2] [0,1]
+[  OK  ] default_config_matches_plan_and_diagnostics_render
+[  OK  ] preferred_node_routes_to_that_nodes_workers
+[  OK  ] idle_workers_sleep_instead_of_spinning
+38 run, 0 failed, 0 skipped
+=== EXIT 0 /tests/test_runtime
+=== RUN /tests/test_stealing
+[  OK  ] victim_order_topology_aware_same_node_first
+[  OK  ] victim_order_remote_nodes_ranked_by_distance_equal_distances_share_a_group
+[  OK  ] victim_order_without_distance_info_groups_remote_nodes_together_after_same_node
+[  OK  ] victim_order_random_is_one_group_of_everybody_else_and_none_is_empty
+[  OK  ] victim_order_single_worker_has_nobody_to_steal_from
+[  OK  ] victim_order_properties_hold_on_random_topologies
+[  OK  ] steal_sweep_exhausts_same_node_victims_before_touching_remote_ones_and_takes_fifo
+[  OK  ] steal_sweep_start_is_uniform_within_a_group
+[  OK  ] executed_counters_conserve_for_every_policy
+[  OK  ] steal_classification_follows_the_topology_not_the_policy
+[  OK  ] balance_wins_over_locality_when_the_only_idle_worker_is_remote
+[  OK  ] hinted_tasks_are_counted_on_or_off_their_node
+[  OK  ] parked_workers_are_woken_to_steal_work_from_a_busy_worker
+[  OK  ] negative_control_without_stealing_the_same_scenario_cannot_finish_early
+[  OK  ] heavy_stealing_all_work_from_one_queue_runs_every_task_exactly_once
+[  OK  ] policy_none_keeps_idle_workers_asleep_even_if_foreign_queues_are_full
+[  OK  ] spin_sweeps_bounds_polling_before_parking
+[  OK  ] detailed_stats_measure_busy_wait_and_idle_time_and_default_off_costs_nothing
+[  OK  ] pinned_workers_never_migrate_and_os_counters_survive_shutdown
+[  OK  ] queue_lock_statistics_count_acquisitions
+[  OK  ] diagnostics_report_the_steal_order
+[  OK  ] parallel_for_covers_every_index_exactly_once_for_many_shapes
+[  OK  ] parallel_for_sum_is_exact_and_wait_has_nothing_left
+[  OK  ] parallel_for_does_not_overflow_near_the_top_of_size_t
+[  OK  ] parallel_for_without_stealing_maps_contiguous_blocks_to_workers_in_order
+[  OK  ] parallel_for_with_fewer_chunks_than_workers_spreads_them_out
+[  OK  ] parallel_for_rethrows_the_first_exception_but_still_runs_every_subrange
+[  OK  ] parallel_for_from_a_worker_throws_and_after_shutdown_throws_without_hanging
+[  OK  ] parallel_for_accepts_const_lvalues_and_rvalues_and_runs_from_many_threads
+[  OK  ] parallel_for_and_plain_tasks_coexist
+30 run, 0 failed, 0 skipped
+=== EXIT 0 /tests/test_stealing
+=== RUN /tests/test_stress
+[  OK  ] wakeup_one_task_at_a_time_never_hangs
+[  OK  ] submit_racing_shutdown_loses_no_accepted_task
+[  OK  ] recursive_fanout_during_perturbed_scheduling
+[  OK  ] concurrent_waiters_and_submitters
+[  OK  ] exception_accounting_is_conserved
+[  OK  ] lifecycle_with_pending_tasks_under_perturbation
+[  OK  ] steal_heavy_all_work_on_one_queue_exactly_once_under_perturbation
+[  OK  ] parked_thieves_are_always_woken_for_work_stuck_behind_a_busy_worker
+[  OK  ] mixed_hints_and_stealing_lose_nothing_and_account_every_hint
+[  OK  ] parallel_for_exactly_once_under_perturbation_with_random_shapes
+[  OK  ] parallel_for_racing_shutdown_never_returns_with_work_still_running
+11 run, 0 failed, 0 skipped
+=== EXIT 0 /tests/test_stress
+=== RUN /tests/test_bench
+[  OK  ] median_mad_p95_on_known_data
+[  OK  ] bootstrap_ci_brackets_the_median_and_is_deterministic
+[  OK  ] claim_rule_needs_disjoint_cis_and_five_percent
+[  OK  ] baseline_pool_runs_every_task_once_including_children
+[  OK  ] every_configuration_covers_the_range_exactly_once
+[  OK  ] runtime_configs_have_the_intended_pinning_and_steal_policy
+[  OK  ] counters_delta_and_imbalance
+[  OK  ] workload_checksums_agree_across_all_configurations
+[  OK  ] tree_size_is_schedule_independent_and_nontrivial
+[  OK  ] irregular_costs_have_the_documented_shape
+[  OK  ] segarray_covers_every_element_and_reports_measured_placement
+[  OK  ] tally_counts_remote_only_when_home_differs_from_the_executing_node
+[  OK  ] a_scheduler_that_drops_work_is_caught_and_the_run_abandoned
+[  OK  ] poisoned_output_catches_a_scheduler_that_skips_stream_chunks
+[  OK  ] spawn_workloads_catch_lost_tasks_too
+[  OK  ] reference_configuration_is_mandatory
+[  OK  ] run_cell_produces_the_expected_rows_and_summaries
+[  OK  ] single_node_never_yields_a_topology_comparison
+[  OK  ] verdict_follows_the_claim_rule
+[  OK  ] summary_arithmetic_speedup_efficiency_throughput
+[  OK  ] csv_rendering_handles_nan_and_missing_counters
+[  OK  ] calibration_runs_checks_itself_and_labels_a_single_node
+[  OK  ] calibration_detects_corrupted_data_and_broken_chase_inputs
+[  OK  ] pointer_chase_verifies_that_it_walked_one_full_cycle
+[  OK  ] adaptive_rounds_extend_for_noisy_cells_and_stay_bounded
+[  OK  ] asymmetry_needs_agreement_or_a_large_effect
+[  OK  ] firsttouch_check_places_on_the_initialising_nodes_with_a_control
+27 run, 0 failed, 0 skipped
+=== EXIT 0 /tests/test_bench
+=== RUN /tests/numart_bench calibrate --tier T1 --out /tmp/c --calib-mib 8 --reps 3
+NO LOCAL/REMOTE ASYMMETRY MEASURED (bandwidth ratio 1.18x, latency ratio 1.06x; needs both >= 1.10x or either >= 1.5x): NUMA effects are not expected to be measurable on this machine; read every C-vs-D and placement result with that in mind [calibration noisy: worst repetition spread 1.84x]
+  cpus on node 0 -> memory on node 0:     6.38 GB/s     202.2 ns/hop
+  cpus on node 0 -> memory on node 1:     3.70 GB/s     215.6 ns/hop
+  cpus on node 1 -> memory on node 0:     4.67 GB/s     245.5 ns/hop
+  cpus on node 1 -> memory on node 1:     3.48 GB/s     233.4 ns/hop
+=== EXIT 0 /tests/numart_bench calibrate --tier T1 --out /tmp/c --calib-mib 8 --reps 3
+=== FILE /tmp/c/calibration_verdict.txt
+NO LOCAL/REMOTE ASYMMETRY MEASURED (bandwidth ratio 1.18x, latency ratio 1.06x; needs both >= 1.10x or either >= 1.5x): NUMA effects are not expected to be measurable on this machine; read every C-vs-D and placement result with that in mind [calibration noisy: worst repetition spread 1.84x]
+=== RUN /tests/numart_bench firsttouch --tier T1 --out /tmp/f
+first-touch: 100% of pages on the initialising thread's node; control 100% on the first node
+=== EXIT 0 /tests/numart_bench firsttouch --tier T1 --out /tmp/f
+=== FILE /tmp/f/firsttouch.csv
+tier,workers,pages,on_intended_node,control_on_first_node,multi_node
+T1,4,16384,1,1,1
+=== RUN /tests/numart_bench selftest --tier T1 --out /tmp/s
+WARNING: no calibration verdict in /tmp/s: run `numart_bench calibrate` first; comparisons will be flagged UNCALIBRATED
+[1/55] compute n=65536;grain=4096;rounds=4 W=1 placement=n/a
+[2/55] empty n=4096;grain=1 W=1 placement=n/a
+[3/55] stream n=65536;grain=65536;placement=owner W=1 placement=owner
+[4/55] random_affine table=65536;tasks=1024;reads=8;grain=16;placement=owner W=1 placement=owner
+[5/55] random_uniform table=65536;tasks=1024;reads=8;grain=16;placement=owner W=1 placement=owner
+[6/55] stream n=65536;grain=65536;placement=single W=1 placement=single
+[7/55] random_affine table=65536;tasks=1024;reads=8;grain=16;placement=single W=1 placement=single
+[8/55] random_uniform table=65536;tasks=1024;reads=8;grain=16;placement=single W=1 placement=single
+[9/55] stream n=65536;grain=65536;placement=interleave W=1 placement=interleave
+[10/55] random_affine table=65536;tasks=1024;reads=8;grain=16;placement=interleave W=1 placement=interleave
+[11/55] random_uniform table=65536;tasks=1024;reads=8;grain=16;placement=interleave W=1 placement=interleave
+[12/55] stream n=65536;grain=65536;placement=firsttouch W=1 placement=firsttouch
+[13/55] random_affine table=65536;tasks=1024;reads=8;grain=16;placement=firsttouch W=1 placement=firsttouch
+[14/55] random_uniform table=65536;tasks=1024;reads=8;grain=16;placement=firsttouch W=1 placement=firsttouch
+[15/55] irregular_pareto n=4096;grain=16;base=2;shape=1;cap=10 W=1 placement=n/a
+[16/55] irregular_pathological n=4096;grain=16;base=2;heavy=400 W=1 placement=n/a
+[17/55] tree roots=64;kids=4;q_ppm=249000;work=64;seed_node=0 W=1 placement=n/a
+[18/55] tree roots=64;kids=4;q_ppm=249000;work=64;seed_node=1 W=1 placement=n/a
+[19/55] compute n=65536;grain=4096;rounds=4 W=4 placement=n/a
+[20/55] empty n=4096;grain=1 W=4 placement=n/a
+[21/55] stream n=65536;grain=65536;placement=owner W=4 placement=owner
+[22/55] random_affine table=65536;tasks=1024;reads=8;grain=16;placement=owner W=4 placement=owner
+[23/55] random_uniform table=65536;tasks=1024;reads=8;grain=16;placement=owner W=4 placement=owner
+[24/55] stream n=65536;grain=65536;placement=single W=4 placement=single
+[25/55] random_affine table=65536;tasks=1024;reads=8;grain=16;placement=single W=4 placement=single
+[26/55] random_uniform table=65536;tasks=1024;reads=8;grain=16;placement=single W=4 placement=single
+[27/55] stream n=65536;grain=65536;placement=interleave W=4 placement=interleave
+[28/55] random_affine table=65536;tasks=1024;reads=8;grain=16;placement=interleave W=4 placement=interleave
+[29/55] random_uniform table=65536;tasks=1024;reads=8;grain=16;placement=interleave W=4 placement=interleave
+[30/55] stream n=65536;grain=65536;placement=firsttouch W=4 placement=firsttouch
+[31/55] random_affine table=65536;tasks=1024;reads=8;grain=16;placement=firsttouch W=4 placement=firsttouch
+[32/55] random_uniform table=65536;tasks=1024;reads=8;grain=16;placement=firsttouch W=4 placement=firsttouch
+[33/55] irregular_pareto n=4096;grain=16;base=2;shape=1;cap=10 W=4 placement=n/a
+[34/55] irregular_pathological n=4096;grain=16;base=2;heavy=400 W=4 placement=n/a
+[35/55] tree roots=64;kids=4;q_ppm=249000;work=64;seed_node=0 W=4 placement=n/a
+[36/55] tree roots=64;kids=4;q_ppm=249000;work=64;seed_node=1 W=4 placement=n/a
+[37/55] compute n=65536;grain=64;rounds=4 W=6 placement=n/a
+[38/55] compute n=65536;grain=4096;rounds=4 W=6 placement=n/a
+[39/55] empty n=4096;grain=1 W=6 placement=n/a
+[40/55] stream n=65536;grain=65536;placement=owner W=6 placement=owner
+[41/55] random_affine table=65536;tasks=1024;reads=8;grain=16;placement=owner W=6 placement=owner
+[42/55] random_uniform table=65536;tasks=1024;reads=8;grain=16;placement=owner W=6 placement=owner
+[43/55] stream n=65536;grain=65536;placement=single W=6 placement=single
+[44/55] random_affine table=65536;tasks=1024;reads=8;grain=16;placement=single W=6 placement=single
+[45/55] random_uniform table=65536;tasks=1024;reads=8;grain=16;placement=single W=6 placement=single
+[46/55] stream n=65536;grain=65536;placement=interleave W=6 placement=interleave
+[47/55] random_affine table=65536;tasks=1024;reads=8;grain=16;placement=interleave W=6 placement=interleave
+[48/55] random_uniform table=65536;tasks=1024;reads=8;grain=16;placement=interleave W=6 placement=interleave
+[49/55] stream n=65536;grain=65536;placement=firsttouch W=6 placement=firsttouch
+[50/55] random_affine table=65536;tasks=1024;reads=8;grain=16;placement=firsttouch W=6 placement=firsttouch
+[51/55] random_uniform table=65536;tasks=1024;reads=8;grain=16;placement=firsttouch W=6 placement=firsttouch
+[52/55] irregular_pareto n=4096;grain=16;base=2;shape=1;cap=10 W=6 placement=n/a
+[53/55] irregular_pathological n=4096;grain=16;base=2;heavy=400 W=6 placement=n/a
+[54/55] tree roots=64;kids=4;q_ppm=249000;work=64;seed_node=0 W=6 placement=n/a
+[55/55] tree roots=64;kids=4;q_ppm=249000;work=64;seed_node=1 W=6 placement=n/a
+wrote /tmp/s/{raw,summary,comparisons,placement_comparisons}.csv and meta.txt
+=== EXIT 0 /tests/numart_bench selftest --tier T1 --out /tmp/s
+=== FILE /tmp/s/meta.txt
+tier: T1
+BANNER: T1 = emulated/virtual multi-node: functional validation only, timings carry NO locality evidence
+calibration: NOT AVAILABLE
+host: (none)
+kernel: 7.0.0-44-generic
+cpus_permitted: 4
+numa_nodes_with_cpus: 2
+numa_balancing: 1
+thp: always [madvise] never
+llc_bytes_reported: 16777216 (not trusted alone on VMs)
+scale: tiny
+seed: 1
+stream_array_bytes: 524288
+random_table_bytes: 524288
+openmp_compiled: no
+WARNING: kernel.numa_balancing=1 (pages may migrate: results must be tagged)
+started: Sun Dec 13 06:24:14 2026
+=== FILE /tmp/s/placement_comparisons.csv
+tier,workload,params,workers,cfg,x_placement,y_placement,median_x_s,median_y_s,time_reduction_pct,verdict
+T1,random_affine,table=65536;tasks=1024;reads=8;grain=16,1,A,owner,single,0.0002183275,0.000227688,-4.11110818,no measurable difference
+T1,random_affine,table=65536;tasks=1024;reads=8;grain=16,1,B,owner,single,0.000729388,0.000694123,4.83487527,no measurable difference
+T1,random_affine,table=65536;tasks=1024;reads=8;grain=16,1,Bp,owner,single,0.00080141,0.000735349,8.24309654,no measurable difference
+T1,random_affine,table=65536;tasks=1024;reads=8;grain=16,1,C,owner,single,0.00040477,0.000455011,-11.0417111,no measurable difference
+T1,random_affine,table=65536;tasks=1024;reads=8;grain=16,1,D,owner,single,0.000529375,0.000533823,-0.833234986,no measurable difference
+T1,random_affine,table=65536;tasks=1024;reads=8;grain=16,1,S,owner,single,0.000608881,0.000458999,24.6159759,no measurable difference
+T1,random_affine,table=65536;tasks=1024;reads=8;grain=16,1,A,owner,interleave,0.0002183275,0.0001751805,19.7625127,y faster
+T1,random_affine,table=65536;tasks=1024;reads=8;grain=16,1,B,owner,interleave,0.000729388,0.00052798,27.6132868,no measurable difference
+T1,random_affine,table=65536;tasks=1024;reads=8;grain=16,1,Bp,owner,interleave,0.00080141,0.000679921,15.1594065,no measurable difference
+T1,random_affine,table=65536;tasks=1024;reads=8;grain=16,1,C,owner,interleave,0.00040477,0.000657357,-38.4246308,x faster
+T1,random_affine,table=65536;tasks=1024;reads=8;grain=16,1,D,owner,interleave,0.000529375,0.000564068,-6.15049959,no measurable difference
+T1,random_affine,table=65536;tasks=1024;reads=8;grain=16,1,S,owner,interleave,0.000608881,0.000682791,-10.8246887,no measurable difference
+T1,random_affine,table=65536;tasks=1024;reads=8;grain=16,1,A,interleave,single,0.0001751805,0.000227688,-23.0611626,x faster
+T1,random_affine,table=65536;tasks=1024;reads=8;grain=16,1,B,interleave,single,0.00052798,0.000694123,-23.9356713,no measurable difference
+T1,random_affine,table=65536;tasks=1024;reads=8;grain=16,1,Bp,interleave,single,0.000679921,0.000735349,-7.53764539,no measurable difference
+T1,random_affine,table=65536;tasks=1024;reads=8;grain=16,1,C,interleave,single,0.000657357,0.000455011,30.7817518,y faster
+T1,random_affine,table=65536;tasks=1024;reads=8;grain=16,1,D,interleave,single,0.000564068,0.000533823,5.36194218,no measurable difference
+T1,random_affine,table=65536;tasks=1024;reads=8;grain=16,1,S,interleave,single,0.000682791,0.000458999,32.7760618,y faster
+T1,random_affine,table=65536;tasks=1024;reads=8;grain=16,4,A,owner,single,0.000314217,0.0002043965,34.9505278,no measurable difference
+T1,random_affine,table=65536;tasks=1024;reads=8;grain=16,4,B,owner,single,0.003159739,0.00481156,-34.3302588,no measurable difference
+T1,random_affine,table=65536;tasks=1024;reads=8;grain=16,4,Bp,owner,single,0.00062683,0.000639691,-2.01050194,no measurable difference
+T1,random_affine,table=65536;tasks=1024;reads=8;grain=16,4,C,owner,single,0.000650468,0.000459137,29.4143601,no measurable difference
+T1,random_affine,table=65536;tasks=1024;reads=8;grain=16,4,D,owner,single,0.000909468,0.000677605,25.4943549,no measurable difference
+T1,random_affine,table=65536;tasks=1024;reads=8;grain=16,4,S,owner,single,0.000787241,0.001065548,-26.1186732,no measurable difference
+T1,random_affine,table=65536;tasks=1024;reads=8;grain=16,4,A,owner,interleave,0.000314217,0.0001992855,36.5771107,y faster
+T1,random_affine,table=65536;tasks=1024;reads=8;grain=16,4,B,owner,interleave,0.003159739,0.002616316,17.1983509,no measurable difference
+T1,random_affine,table=65536;tasks=1024;reads=8;grain=16,4,Bp,owner,interleave,0.00062683,0.000752824,-16.7361827,no measurable difference
+T1,random_affine,table=65536;tasks=1024;reads=8;grain=16,4,C,owner,interleave,0.000650468,0.000550328,15.3950694,no measurable difference
+T1,random_affine,table=65536;tasks=1024;reads=8;grain=16,4,D,owner,interleave,0.000909468,0.000486216,46.5384159,no measurable difference
+T1,random_affine,table=65536;tasks=1024;reads=8;grain=16,4,S,owner,interleave,0.000787241,0.00090177,-12.7004669,no measurable difference
+T1,random_affine,table=65536;tasks=1024;reads=8;grain=16,4,A,interleave,single,0.0001992855,0.0002043965,-2.50053205,no measurable difference
+T1,random_affine,table=65536;tasks=1024;reads=8;grain=16,4,B,interleave,single,0.002616316,0.00481156,-45.6243713,no measurable difference
+T1,random_affine,table=65536;tasks=1024;reads=8;grain=16,4,Bp,interleave,single,0.000752824,0.000639691,15.0278153,no measurable difference
+T1,random_affine,table=65536;tasks=1024;reads=8;grain=16,4,C,interleave,single,0.000550328,0.000459137,16.5702999,no measurable difference
+T1,random_affine,table=65536;tasks=1024;reads=8;grain=16,4,D,interleave,single,0.000486216,0.000677605,-28.2449215,no measurable difference
+T1,random_affine,table=65536;tasks=1024;reads=8;grain=16,4,S,interleave,single,0.00090177,0.001065548,-15.3703071,no measurable difference
+T1,random_affine,table=65536;tasks=1024;reads=8;grain=16,6,A,owner,single,0.000297893,0.000198172,33.4754425,y faster
+T1,random_affine,table=65536;tasks=1024;reads=8;grain=16,6,B,owner,single,0.004284088,0.000612518,85.7024879,no measurable difference
+T1,random_affine,table=65536;tasks=1024;reads=8;grain=16,6,Bp,owner,single,0.000499176,0.000714392,-30.1257573,x faster
+T1,random_affine,table=65536;tasks=1024;reads=8;grain=16,6,C,owner,single,0.000711986,0.000802184,-11.2440537,no measurable difference
+T1,random_affine,table=65536;tasks=1024;reads=8;grain=16,6,D,owner,single,0.00077424,0.000726092,6.21874354,no measurable difference
+T1,random_affine,table=65536;tasks=1024;reads=8;grain=16,6,S,owner,single,0.001050696,0.000996594,5.14915827,no measurable difference
+T1,random_affine,table=65536;tasks=1024;reads=8;grain=16,6,A,owner,interleave,0.000297893,0.000164524,44.7707734,y faster
+T1,random_affine,table=65536;tasks=1024;reads=8;grain=16,6,B,owner,interleave,0.004284088,0.000601076,85.9695693,no measurable difference
+T1,random_affine,table=65536;tasks=1024;reads=8;grain=16,6,Bp,owner,interleave,0.000499176,0.000659958,-24.3624594,no measurable difference
+T1,random_affine,table=65536;tasks=1024;reads=8;grain=16,6,C,owner,interleave,0.000711986,0.00068602,3.64698182,no measurable difference
+T1,random_affine,table=65536;tasks=1024;reads=8;grain=16,6,D,owner,interleave,0.00077424,0.000877268,-11.7441876,no measurable difference
+T1,random_affine,table=65536;tasks=1024;reads=8;grain=16,6,S,owner,interleave,0.001050696,0.001084238,-3.09360122,no measurable difference
+T1,random_affine,table=65536;tasks=1024;reads=8;grain=16,6,A,interleave,single,0.000164524,0.000198172,-16.9791898,x faster
+T1,random_affine,table=65536;tasks=1024;reads=8;grain=16,6,B,interleave,single,0.000601076,0.000612518,-1.86802674,no measurable difference
+T1,random_affine,table=65536;tasks=1024;reads=8;grain=16,6,Bp,interleave,single,0.000659958,0.000714392,-7.6196262,no measurable difference
+T1,random_affine,table=65536;tasks=1024;reads=8;grain=16,6,C,interleave,single,0.00068602,0.000802184,-14.480967,no measurable difference
+T1,random_affine,table=65536;tasks=1024;reads=8;grain=16,6,D,interleave,single,0.000877268,0.000726092,17.2325903,no measurable difference
+T1,random_affine,table=65536;tasks=1024;reads=8;grain=16,6,S,interleave,single,0.001084238,0.000996594,8.08346507,no measurable difference
+T1,random_uniform,table=65536;tasks=1024;reads=8;grain=16,1,A,owner,single,0.000310603,0.0002884095,7.1452948,no measurable difference
+T1,random_uniform,table=65536;tasks=1024;reads=8;grain=16,1,B,owner,single,0.000879285,0.000771663,12.2397175,no measurable difference
+T1,random_uniform,table=65536;tasks=1024;reads=8;grain=16,1,Bp,owner,single,0.001365455,0.000877636,35.7257471,no measurable difference
+T1,random_uniform,table=65536;tasks=1024;reads=8;grain=16,1,C,owner,single,0.000726479,0.000589775,18.8173368,no measurable difference
+T1,random_uniform,table=65536;tasks=1024;reads=8;grain=16,1,D,owner,single,0.000815081,0.000497374,38.97858,y faster
+T1,random_uniform,table=65536;tasks=1024;reads=8;grain=16,1,S,owner,single,0.000768184,0.000615552,19.869198,y faster
+T1,random_uniform,table=65536;tasks=1024;reads=8;grain=16,1,A,owner,interleave,0.000310603,0.000339166,-8.42153989,no measurable difference
+T1,random_uniform,table=65536;tasks=1024;reads=8;grain=16,1,B,owner,interleave,0.000879285,0.000876127,0.359155449,no measurable difference
+T1,random_uniform,table=65536;tasks=1024;reads=8;grain=16,1,Bp,owner,interleave,0.001365455,0.000743042,45.5828277,no measurable difference
+T1,random_uniform,table=65536;tasks=1024;reads=8;grain=16,1,C,owner,interleave,0.000726479,0.000785431,-7.50568796,no measurable difference
+T1,random_uniform,table=65536;tasks=1024;reads=8;grain=16,1,D,owner,interleave,0.000815081,0.000714233,12.372758,no measurable difference
+T1,random_uniform,table=65536;tasks=1024;reads=8;grain=16,1,S,owner,interleave,0.000768184,0.000739661,3.71304271,no measurable difference
+T1,random_uniform,table=65536;tasks=1024;reads=8;grain=16,1,A,interleave,single,0.000339166,0.0002884095,14.9650908,y faster
+T1,random_uniform,table=65536;tasks=1024;reads=8;grain=16,1,B,interleave,single,0.000876127,0.000771663,11.9233855,no measurable difference
+T1,random_uniform,table=65536;tasks=1024;reads=8;grain=16,1,Bp,interleave,single,0.000743042,0.000877636,-15.3359707,no measurable difference
+T1,random_uniform,table=65536;tasks=1024;reads=8;grain=16,1,C,interleave,single,0.000785431,0.000589775,24.9106542,y faster
+T1,random_uniform,table=65536;tasks=1024;reads=8;grain=16,1,D,interleave,single,0.000714233,0.000497374,30.3625008,no measurable difference
+T1,random_uniform,table=65536;tasks=1024;reads=8;grain=16,1,S,interleave,single,0.000739661,0.000615552,16.7791732,no measurable difference
+T1,random_uniform,table=65536;tasks=1024;reads=8;grain=16,4,A,owner,single,0.0002629695,0.0002676735,-1.75736485,no measurable difference
+T1,random_uniform,table=65536;tasks=1024;reads=8;grain=16,4,B,owner,single,0.001747828,0.000975563,44.1842676,y faster
+T1,random_uniform,table=65536;tasks=1024;reads=8;grain=16,4,Bp,owner,single,0.000791648,0.000933575,-15.2025279,no measurable difference
+T1,random_uniform,table=65536;tasks=1024;reads=8;grain=16,4,C,owner,single,0.000628333,0.000747438,-15.935101,no measurable difference
+T1,random_uniform,table=65536;tasks=1024;reads=8;grain=16,4,D,owner,single,0.000637363,0.000513535,19.4281752,no measurable difference
+T1,random_uniform,table=65536;tasks=1024;reads=8;grain=16,4,S,owner,single,0.001243583,0.000876532,29.5156013,y faster
+T1,random_uniform,table=65536;tasks=1024;reads=8;grain=16,4,A,owner,interleave,0.0002629695,0.0002697925,-2.52898061,no measurable difference
+T1,random_uniform,table=65536;tasks=1024;reads=8;grain=16,4,B,owner,interleave,0.001747828,0.000762512,56.3737393,y faster
+T1,random_uniform,table=65536;tasks=1024;reads=8;grain=16,4,Bp,owner,interleave,0.000791648,0.000589406,25.5469603,no measurable difference
+T1,random_uniform,table=65536;tasks=1024;reads=8;grain=16,4,C,owner,interleave,0.000628333,0.000577814,8.04016342,no measurable difference
+T1,random_uniform,table=65536;tasks=1024;reads=8;grain=16,4,D,owner,interleave,0.000637363,0.000623644,2.15246257,no measurable difference
+T1,random_uniform,table=65536;tasks=1024;reads=8;grain=16,4,S,owner,interleave,0.001243583,0.001049412,15.6138352,y faster
+T1,random_uniform,table=65536;tasks=1024;reads=8;grain=16,4,A,interleave,single,0.0002697925,0.0002676735,0.785418423,no measurable difference
+T1,random_uniform,table=65536;tasks=1024;reads=8;grain=16,4,B,interleave,single,0.000762512,0.000975563,-21.8387741,no measurable difference
+T1,random_uniform,table=65536;tasks=1024;reads=8;grain=16,4,Bp,interleave,single,0.000589406,0.000933575,-36.8657044,no measurable difference
+T1,random_uniform,table=65536;tasks=1024;reads=8;grain=16,4,C,interleave,single,0.000577814,0.000747438,-22.6940562,no measurable difference
+T1,random_uniform,table=65536;tasks=1024;reads=8;grain=16,4,D,interleave,single,0.000623644,0.000513535,17.6557459,no measurable difference
+T1,random_uniform,table=65536;tasks=1024;reads=8;grain=16,4,S,interleave,single,0.001049412,0.000876532,16.4739873,y faster
+T1,random_uniform,table=65536;tasks=1024;reads=8;grain=16,6,A,owner,single,0.0002741495,0.0003645875,-24.8055679,x faster
+T1,random_uniform,table=65536;tasks=1024;reads=8;grain=16,6,B,owner,single,0.002875574,0.004158454,-30.8499264,no measurable difference
+T1,random_uniform,table=65536;tasks=1024;reads=8;grain=16,6,Bp,owner,single,0.000848568,0.0013398,-36.6645768,no measurable difference
+T1,random_uniform,table=65536;tasks=1024;reads=8;grain=16,6,C,owner,single,0.000755252,0.001257025,-39.9175036,x faster
+T1,random_uniform,table=65536;tasks=1024;reads=8;grain=16,6,D,owner,single,0.000641594,0.000681464,-5.85063921,no measurable difference
+T1,random_uniform,table=65536;tasks=1024;reads=8;grain=16,6,S,owner,single,0.001087771,0.001140122,-4.59170159,no measurable difference
+T1,random_uniform,table=65536;tasks=1024;reads=8;grain=16,6,A,owner,interleave,0.0002741495,0.000382902,-28.402176,no measurable difference
+T1,random_uniform,table=65536;tasks=1024;reads=8;grain=16,6,B,owner,interleave,0.002875574,0.002118606,26.3240661,no measurable difference
+T1,random_uniform,table=65536;tasks=1024;reads=8;grain=16,6,Bp,owner,interleave,0.000848568,0.00086439,-1.83042377,no measurable difference
+T1,random_uniform,table=65536;tasks=1024;reads=8;grain=16,6,C,owner,interleave,0.000755252,0.001136348,-33.5369095,x faster
+T1,random_uniform,table=65536;tasks=1024;reads=8;grain=16,6,D,owner,interleave,0.000641594,0.000635823,0.899478486,no measurable difference
+T1,random_uniform,table=65536;tasks=1024;reads=8;grain=16,6,S,owner,interleave,0.001087771,0.001278508,-14.9187178,no measurable difference
+T1,random_uniform,table=65536;tasks=1024;reads=8;grain=16,6,A,interleave,single,0.000382902,0.0003645875,4.78307765,no measurable difference
+T1,random_uniform,table=65536;tasks=1024;reads=8;grain=16,6,B,interleave,single,0.002118606,0.004158454,-49.0530375,no measurable difference
+T1,random_uniform,table=65536;tasks=1024;reads=8;grain=16,6,Bp,interleave,single,0.00086439,0.0013398,-35.4836543,no measurable difference
+T1,random_uniform,table=65536;tasks=1024;reads=8;grain=16,6,C,interleave,single,0.001136348,0.001257025,-9.60020684,no measurable difference
+T1,random_uniform,table=65536;tasks=1024;reads=8;grain=16,6,D,interleave,single,0.000635823,0.000681464,-6.69749246,no measurable difference
+T1,random_uniform,table=65536;tasks=1024;reads=8;grain=16,6,S,interleave,single,0.001278508,0.001140122,10.824023,no measurable difference
+T1,stream,n=65536;grain=65536,1,A,owner,single,0.004281261,0.001068891,75.0332671,y faster
+T1,stream,n=65536;grain=65536,1,B,owner,single,0.001310178,0.001350803,-3.00747037,no measurable difference
+T1,stream,n=65536;grain=65536,1,Bp,owner,single,0.00138031,0.001412729,-2.2947784,no measurable difference
+T1,stream,n=65536;grain=65536,1,C,owner,single,0.004412446,0.001317413,70.1432493,y faster
+T1,stream,n=65536;grain=65536,1,D,owner,single,0.004601892,0.001301674,71.7143731,y faster
+T1,stream,n=65536;grain=65536,1,S,owner,single,0.004491592,0.001459004,67.5169962,y faster
+T1,stream,n=65536;grain=65536,1,A,owner,interleave,0.004281261,0.000876213,79.5337635,y faster
+T1,stream,n=65536;grain=65536,1,B,owner,interleave,0.001310178,0.001445479,-9.36028818,no measurable difference
+T1,stream,n=65536;grain=65536,1,Bp,owner,interleave,0.00138031,0.001353237,1.961371,no measurable difference
+T1,stream,n=65536;grain=65536,1,C,owner,interleave,0.004412446,0.00140131,68.2418776,y faster
+T1,stream,n=65536;grain=65536,1,D,owner,interleave,0.004601892,0.001418514,69.1754174,y faster
+T1,stream,n=65536;grain=65536,1,S,owner,interleave,0.004491592,0.00143336,68.0879296,y faster
+T1,stream,n=65536;grain=65536,1,A,interleave,single,0.000876213,0.001068891,-18.0259727,x faster
+T1,stream,n=65536;grain=65536,1,B,interleave,single,0.001445479,0.001350803,6.54980114,no measurable difference
+T1,stream,n=65536;grain=65536,1,Bp,interleave,single,0.001353237,0.001412729,-4.21114028,no measurable difference
+T1,stream,n=65536;grain=65536,1,C,interleave,single,0.00140131,0.001317413,5.9870407,no measurable difference
+T1,stream,n=65536;grain=65536,1,D,interleave,single,0.001418514,0.001301674,8.23678864,no measurable difference
+T1,stream,n=65536;grain=65536,1,S,interleave,single,0.00143336,0.001459004,-1.7576374,no measurable difference
+T1,stream,n=65536;grain=65536,4,A,owner,single,0.00093781,0.0009448985,-0.750186396,no measurable difference
+T1,stream,n=65536;grain=65536,4,B,owner,single,0.004725075,0.001387983,70.6251647,y faster
+T1,stream,n=65536;grain=65536,4,Bp,owner,single,0.004629584,0.001439476,68.9070119,y faster
+T1,stream,n=65536;grain=65536,4,C,owner,single,0.001470475,0.001272649,13.4532039,no measurable difference
+T1,stream,n=65536;grain=65536,4,D,owner,single,0.001385974,0.001355232,2.21807913,no measurable difference
+T1,stream,n=65536;grain=65536,4,S,owner,single,0.001422774,0.001209094,15.0185483,no measurable difference
+T1,stream,n=65536;grain=65536,4,A,owner,interleave,0.00093781,0.0009293355,0.90364786,no measurable difference
+T1,stream,n=65536;grain=65536,4,B,owner,interleave,0.004725075,0.00127658,72.9828627,y faster
+T1,stream,n=65536;grain=65536,4,Bp,owner,interleave,0.004629584,0.001384352,70.0977021,y faster
+T1,stream,n=65536;grain=65536,4,C,owner,interleave,0.001470475,0.001465676,0.326357129,no measurable difference
+T1,stream,n=65536;grain=65536,4,D,owner,interleave,0.001385974,0.001302944,5.99073287,no measurable difference
+T1,stream,n=65536;grain=65536,4,S,owner,interleave,0.001422774,0.00138367,2.74843369,no measurable difference
+T1,stream,n=65536;grain=65536,4,A,interleave,single,0.0009293355,0.0009448985,-1.64705521,no measurable difference
+T1,stream,n=65536;grain=65536,4,B,interleave,single,0.00127658,0.001387983,-8.02625104,no measurable difference
+T1,stream,n=65536;grain=65536,4,Bp,interleave,single,0.001384352,0.001439476,-3.82944905,no measurable difference
+T1,stream,n=65536;grain=65536,4,C,interleave,single,0.001465676,0.001272649,13.1698274,no measurable difference
+T1,stream,n=65536;grain=65536,4,D,interleave,single,0.001302944,0.001355232,-3.85823239,no measurable difference
+T1,stream,n=65536;grain=65536,4,S,interleave,single,0.00138367,0.001209094,12.6168812,no measurable difference
+T1,stream,n=65536;grain=65536,6,A,owner,single,0.002527456,0.0008409345,66.7280261,y faster
+T1,stream,n=65536;grain=65536,6,B,owner,single,0.001520153,0.001457805,4.10142926,no measurable difference
+T1,stream,n=65536;grain=65536,6,Bp,owner,single,0.001477202,0.001648401,-10.3857617,no measurable difference
+T1,stream,n=65536;grain=65536,6,C,owner,single,0.001463961,0.001362515,6.92955618,no measurable difference
+T1,stream,n=65536;grain=65536,6,D,owner,single,0.001306751,0.001479238,-11.6605306,no measurable difference
+T1,stream,n=65536;grain=65536,6,S,owner,single,0.001374584,0.001306722,4.93691182,no measurable difference
+T1,stream,n=65536;grain=65536,6,A,owner,interleave,0.002527456,0.0008741315,65.414571,y faster
+T1,stream,n=65536;grain=65536,6,B,owner,interleave,0.001520153,0.001395531,8.1979906,no measurable difference
+T1,stream,n=65536;grain=65536,6,Bp,owner,interleave,0.001477202,0.001415046,4.20768453,no measurable difference
+T1,stream,n=65536;grain=65536,6,C,owner,interleave,0.001463961,0.001542779,-5.10883283,no measurable difference
+T1,stream,n=65536;grain=65536,6,D,owner,interleave,0.001306751,0.001403531,-6.89546579,no measurable difference
+T1,stream,n=65536;grain=65536,6,S,owner,interleave,0.001374584,0.001548789,-11.2478201,no measurable difference
+T1,stream,n=65536;grain=65536,6,A,interleave,single,0.0008741315,0.0008409345,3.79771236,no measurable difference
+T1,stream,n=65536;grain=65536,6,B,interleave,single,0.001395531,0.001457805,-4.27176474,no measurable difference
+T1,stream,n=65536;grain=65536,6,Bp,interleave,single,0.001415046,0.001648401,-14.1564462,no measurable difference
+T1,stream,n=65536;grain=65536,6,C,interleave,single,0.001542779,0.001362515,11.6843696,y faster
+T1,stream,n=65536;grain=65536,6,D,interleave,single,0.001403531,0.001479238,-5.1179729,no measurable difference
+T1,stream,n=65536;grain=65536,6,S,interleave,single,0.001548789,0.001306722,15.6294369,no measurable difference
+=== T1 GUEST END failed=0 ===
+[   47.004475] reboot: Power down
