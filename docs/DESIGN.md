@@ -9,7 +9,7 @@ want your call.
 ### Data model
 ```cpp
 struct CpuInfo  { int id; int core;      // core = dense physical-core index (not sysfs core_id)
-                  int package; int node; // node = -1 if unknown
+                  int package; int node; // node is ALWAYS a valid id in `nodes` (synthetic 0 if NUMA info unusable)
                   std::vector<int> smt_siblings; };
 struct NodeInfo { int id; std::vector<int> cpus; bool has_memory; bool has_cpus;
                   std::vector<int> distance; /* from nodeN/distance, may be empty */ };
@@ -25,12 +25,20 @@ struct Topology { std::vector<CpuInfo> cpus;   // permitted CPUs only, sorted by
 2. Parse `/sys/devices/system/cpu/online` (range syntax `0-3,8,10-11`) and
    intersect.
 3. For each allowed CPU, read `topology/{physical_package_id,core_id,thread_siblings_list}`.
-   Physical core identity is the pair `(package, core_id)` — `core_id` is only
-   unique within a package. Missing files → each CPU is its own core.
-4. NUMA: enumerate `/sys/devices/system/node/node*`; read `cpulist`, `distance`,
-   and `has_memory`. Map CPU→node by cpulist membership. CPUs not found in any
-   node, or no `node/` directory at all → one synthetic node `0`,
-   `numa_info_available=false`.
+   Physical core identity is, in order of preference: the kernel's sibling list
+   (key = lowest CPU in the *unrestricted* list, so a mask that drops one SMT
+   thread still yields distinct cores), then `(package, core_id)` (`core_id` is
+   only unique within a package), then "each CPU is its own core". A sibling
+   list that excludes its own CPU is distrusted with a warning.
+4. NUMA: enumerate `/sys/devices/system/node/node*` (filtered by `node/online`);
+   read `cpulist`, `distance`, and `has_memory`. Map CPU→node by cpulist
+   membership. **Every permitted CPU must be claimed by exactly one node.** If
+   there is no `node/` directory, a node `cpulist` is missing/malformed, or a
+   CPU is claimed by 0 or ≥2 nodes → collapse to one synthetic node `0`,
+   `numa_info_available=false`, with a warning (we never guess a placement).
+   Nodes are kept if they have a permitted CPU **or** memory; kernel distance
+   rows are indexed by rank among *online* nodes, so they are re-indexed when
+   nodes are dropped.
 5. Memory-node restriction: parse `Mems_allowed_list` from `/proc/self/status`
    (cpuset.mems). Allocation targets outside it are rejected up front.
 6. Never index arrays by CPU id; always go through the sorted `cpus` vector
@@ -40,11 +48,12 @@ struct Topology { std::vector<CpuInfo> cpus;   // permitted CPUs only, sorted by
    edits) are explicitly not tracked.
 
 ### Testability **[DECISION]**
-`discover()` takes `(sysfs_root, proc_root, affinity_mask)` parameters. Tests
-point it at fixture directory trees under `tests/fixtures/` that I write by
-hand: 2-node/4-core, sparse IDs (0,2,4,6 + 64..67), SMT pairs, memory-only
-node, node dir missing, offline CPU, mask narrower than sysfs, garbage in
-files. This is how multi-node *logic* is tested on this 1-node machine. It does
+`discover()` takes `(sysfs_root, proc_root, affinity)` parameters. Tests
+build fake sysfs/proc trees **programmatically in a temp directory** (a
+`Fixture` helper in `tests/test_topology.cpp`; chosen over hand-written
+checked-in trees because variants are one line each): 2-node/4-core, sparse
+CPU and node IDs, SMT pairs, memory-only node, CPU-only node, node dir missing,
+offline CPU/node, mask narrower than sysfs, garbage in files. This is how multi-node *logic* is tested on this 1-node machine. It does
 **not** validate that real hardware behaves like the fixtures — see ROADMAP §3.
 
 ## 2. Worker pool
