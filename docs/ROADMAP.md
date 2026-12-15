@@ -66,6 +66,8 @@ speedup.
   "placement assertions skipped: 1 node"**; on **T1** the placement assertions
   run for real and pass. **Phase 4 is not marked complete until the T1 run
   exists.**
+- **Status: DONE.** T0 + T1 both exist (`docs/results/phase4_T1_qemu_2node_guest.log`,
+  reproduce with `scripts/t1/run_t1.sh`). T1 ran under QEMU TCG (no KVM needed).
 
 ### Phase 5 — Benchmarking  (T0 for harness correctness, T2 for results)
 - Harness (warmup, repetitions, interleaved configuration order, env capture,
@@ -115,8 +117,8 @@ spec sheet):
   hours is enough for one full result set; budget for a second session for reruns.
 
 **Interim T1 for Phase 4 (functional only):** QEMU with
-`-smp 8 -numa node,cpus=0-3,nodeid=0 -numa node,cpus=4-7,nodeid=1` (needs KVM
-on the host — this sandbox has no `/dev/kvm`, so run it on your machine), or any
+`-smp 8 -numa node,cpus=0-3,nodeid=0 -numa node,cpus=4-7,nodeid=1` (KVM is
+NOT required: Phase 4 used `-accel tcg`, see `scripts/t1/`), or any
 kernel with `CONFIG_NUMA_EMU` and `numa=fake=2`. This validates page-placement
 *correctness*. It says nothing about speed and will be labeled T1.
 

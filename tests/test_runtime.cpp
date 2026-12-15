@@ -486,7 +486,8 @@ TEST(lenient_affinity_failure_is_reported_in_diagnostics_and_work_still_runs) {
 }
 
 TEST(pinning_is_verified_and_tasks_run_on_their_assigned_cpu) {
-  Runtime rt(cfgN(4));
+  // More workers than permitted cpus on ANY machine: oversubscribed but pinned.
+  Runtime rt(cfgN(Topology::system().cpus.size() + 2));
   Diagnostics d = rt.diagnostics();
   CHECK(d.oversubscribed);
   for (const auto& w : d.workers) {

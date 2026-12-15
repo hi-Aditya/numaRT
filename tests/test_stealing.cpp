@@ -235,7 +235,9 @@ TEST(executed_counters_conserve_for_every_policy) {
     for (const auto& w : s.workers) { l += w.executed_local; same += w.executed_steal_same_node; rem += w.executed_steal_remote; }
     CHECK_EQ(l + same + rem, s.executed_total());
     if (pol == StealPolicy::None) CHECK_EQ(same + rem, static_cast<std::uint64_t>(0));
-    CHECK_EQ(rem, static_cast<std::uint64_t>(0));  // one real node: nothing can be "remote"
+    // With one real node nothing can be "remote". On a real multi-node machine remote steals are
+    // legitimate; there the conservation identity above is the invariant.
+    if (Topology::system().nodes.size() == 1) CHECK_EQ(rem, static_cast<std::uint64_t>(0));
   }
 }
 

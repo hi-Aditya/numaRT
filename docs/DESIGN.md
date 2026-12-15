@@ -398,6 +398,37 @@ std::vector<int> page_nodes(const void* p, size_t bytes, size_t stride); // move
   justify them); see `docs/PROFILE_PHASE3.md` for the T0 overhead profile and the
   lock-free-deque decision (not proposed).
 
+## 7c. Phase 4 implementation notes (what is actually built)
+- `include/numart/numa_memory.hpp`, `src/numa_memory.cpp` (~270 lines). Raw syscalls
+  (`mbind`, `get_mempolicy`, `move_pages` query, `getcpu`), no libnuma.
+- `NumaBuffer`: move-only, owns one `mmap` region; the destructor `munmap`s and aborts
+  if that fails (it can only fail on an ownership bug). Factories `allocate`,
+  `allocate_on_node` (MPOL_BIND), `allocate_interleaved` (MPOL_INTERLEAVE, empty = all
+  allowed nodes). Memory is never touched by allocation.
+- Differences from the Phase 0 sketch: `bound()` became `placement()` (Default / Bound /
+  Interleaved) + `fell_back()` + `fallback_reason()`; `AllocOptions` carries
+  `fallback` (Allowed|Forbidden), `allow_huge_pages`, an injectable `topology`, and a
+  test-only `test_mbind_errno` hook.
+- Fallback order: validate nodes against the topology (range, known, in
+  `allowed_mem_nodes`) BEFORE the syscall, then `mbind`. Any failure keeps a plain
+  mapping with `placement() == Default` (never claims a placement that was not applied)
+  and a reason string, or throws `runtime_error` with `Forbidden` (the mapping is
+  released). A bad node in an interleave list rejects the whole request.
+- `touch()` does read-modify-write of one byte per page: the write fault is what
+  allocates on the caller's node (a pure read maps the shared zero page).
+- `page_nodes()` samples via `move_pages(nodes=NULL)`: `>= 0` node, `-ENOENT` untouched,
+  other negatives per-page errors. `memory_policy_at()` decodes `get_mempolicy(MPOL_F_ADDR)`
+  and masks the `MPOL_F_*` mode flags.
+- `detail::NodeMask` is exposed only so the bit layout and the kernel's `maxnode = bits+1`
+  convention are unit-tested for node ids >= 64 that no test machine has.
+- **Verified semantics (from tests on a real kernel)**: untouched pages report `-ENOENT`;
+  first touch lands on the toucher's node; MPOL_BIND wins over the toucher's node;
+  MPOL_INTERLEAVE spreads pages with max-min <= 1; mbind to a node the kernel lacks
+  fails with `EINVAL`.
+- **Known gaps**: no hugepage-aware placement, no page migration API (`move_pages` is
+  query-only), MPOL_BIND on a full node can OOM (documented, not guarded), only
+  `kernel.numa_balancing` recording is deferred to the Phase 5 environment capture.
+
 ## 8. Known limits of this design (stated up front)
 - Mutex deques will cap scalability at very small grains; accepted per the brief.
 - `pending_` global atomic (see §3).

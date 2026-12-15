@@ -10,12 +10,16 @@ add_executable(test_stealing test_stealing.cpp)
 target_link_libraries(test_stealing PRIVATE numart)
 add_test(NAME stealing COMMAND test_stealing)
 
+add_executable(test_numa_memory test_numa_memory.cpp)
+target_link_libraries(test_numa_memory PRIVATE numart)
+add_test(NAME numa_memory COMMAND test_numa_memory)
+
 # Race-window stress: links the build of the library that has schedule-perturbation points.
 add_executable(test_stress test_stress.cpp)
 target_link_libraries(test_stress PRIVATE numart_hooks)
 add_test(NAME stress COMMAND test_stress)
 
-set_tests_properties(topology runtime stealing stress PROPERTIES TIMEOUT 900)
+set_tests_properties(topology runtime stealing stress numa_memory PROPERTIES TIMEOUT 900)
 
 # topo_dump --json must emit syntactically valid JSON.
 find_package(Python3 COMPONENTS Interpreter)

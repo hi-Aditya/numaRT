@@ -27,7 +27,7 @@ endif()
 
 find_package(Threads REQUIRED)
 
-set(NUMART_SOURCES src/topology.cpp src/runtime.cpp)
+set(NUMART_SOURCES src/topology.cpp src/runtime.cpp src/numa_memory.cpp)
 add_library(numart STATIC ${NUMART_SOURCES})
 target_include_directories(numart PUBLIC include)
 target_link_libraries(numart PUBLIC numart_options Threads::Threads)

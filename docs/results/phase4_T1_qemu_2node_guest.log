@@ -1,0 +1,199 @@
+c[0mSeaBIOS (version 1.16.3-debian-1.16.3-2)
+
+
+iPXE (https://ipxe.org) 00:02.0 CA00 PCI2.10 PnP PMM+7EFCAB90+7EF0AB90 CA00
+Press Ctrl-B to configure iPXE (PCI 00:02.0)...                                                                               
+
+
+Booting from ROM...
+c=== T1 GUEST BEGIN ===
+Linux version 7.0.0-44-generic (buildd@lcy02-amd64-109) (x86_64-linux-gnu-gcc-13 (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0, GNU ld (GNU Binutils for Ubuntu) 2.42) #44~24.04.1-Ubuntu SMP PREEMPT_DYNAMIC Tue Nov 10 20:33:11 UTC 2
+--- nodes:
+node0 cpulist: 0-1
+Node 0 MemTotal:         981436 kB
+node0 distance: 10 20
+node1 cpulist: 2-3
+Node 1 MemTotal:        1030128 kB
+node1 distance: 20 10
+--- numa_balancing / thp:
+1
+always [madvise] never
+=== RUN /tests/topo_dump
+permitted cpus: 4, physical cores: 4, numa nodes: 2
+  node 0 cpus=[0,1] distance=[10,20]
+  node 1 cpus=[2,3] distance=[20,10]
+  allocatable nodes: [0,1]
+  cpu 0: core=0 package=0 node=0 smt=[0]
+  cpu 1: core=1 package=0 node=0 smt=[1]
+  cpu 2: core=2 package=0 node=1 smt=[2]
+  cpu 3: core=3 package=0 node=1 smt=[3]
+
+=== EXIT 0 /tests/topo_dump
+=== RUN /tests/test_topology
+[  OK  ] parse_cpulist_valid
+[  OK  ] parse_cpulist_invalid
+[  OK  ] parse_cpulist_many_overlapping_ranges_is_cheap
+[  OK  ] two_node_basic
+[  OK  ] smt_pairs_typical_intel_numbering
+[  OK  ] smt_siblings_restricted_to_permitted_cpus
+[  OK  ] sparse_cpu_and_node_ids
+[  OK  ] memory_only_node_is_kept_but_has_no_cpus
+[  OK  ] cpu_only_node_has_no_allocatable_memory
+[  OK  ] no_node_directory_gives_single_synthetic_node
+[  OK  ] entirely_missing_sysfs_still_works_from_affinity
+[  OK  ] single_real_node_is_numa_info_available
+[  OK  ] offline_cpu_in_mask_is_dropped
+[  OK  ] affinity_mask_narrower_than_sysfs
+[  OK  ] affinity_restricted_to_one_node_keeps_other_node_for_memory
+[  OK  ] distance_rows_remapped_when_node_dropped
+[  OK  ] offline_node_ignored
+[  OK  ] mems_allowed_restricts_allocation_nodes
+[  OK  ] missing_proc_status_assumes_all_memory_nodes_with_warning
+[  OK  ] malformed_cpu_topology_files_degrade_per_cpu
+[  OK  ] sibling_list_excluding_self_is_distrusted
+[  OK  ] malformed_node_cpulist_collapses_to_synthetic_node
+[  OK  ] cpu_claimed_by_no_node_collapses
+[  OK  ] cpu_claimed_by_two_nodes_collapses
+[  OK  ] malformed_distance_row_is_dropped_not_fatal
+[  OK  ] malformed_online_file_is_ignored_with_warning
+[  OK  ] bad_explicit_affinity_throws
+[  OK  ] affinity_with_no_online_cpu_throws
+[  OK  ] unsorted_duplicate_affinity_is_normalized
+[  OK  ] json_and_text_render_without_crashing_and_escape_warnings
+[  OK  ] cgroup_v2_cpu_max
+[  OK  ] cgroup_v1_cfs_quota
+[  OK  ] cgroup_limit_absent_or_malformed_is_no_limit
+permitted cpus: 4, physical cores: 4, numa nodes: 2
+  node 0 cpus=[0,1] distance=[10,20]
+  node 1 cpus=[2,3] distance=[20,10]
+  allocatable nodes: [0,1]
+  cpu 0: core=0 package=0 node=0 smt=[0]
+  cpu 1: core=1 package=0 node=0 smt=[1]
+  cpu 2: core=2 package=0 node=1 smt=[2]
+  cpu 3: core=3 package=0 node=1 smt=[3]
+[  OK  ] real_system_is_consistent
+[  OK  ] real_system_respects_narrowed_affinity
+[  OK  ] real_sysfs_with_nonexistent_roots_does_not_throw
+[  OK  ] system_snapshot_is_cached
+[  OK  ] multi_node_placement_assertions_require_real_multi_node_hardware
+38 run, 0 failed, 0 skipped
+=== EXIT 0 /tests/test_topology
+=== RUN /tests/test_numa_memory
+[  OK  ] rounds_to_pages_and_reads_zero
+[  OK  ] bad_sizes_are_rejected
+[  OK  ] destruction_unmaps
+[  OK  ] move_semantics_transfer_ownership_exactly_once
+[  OK  ] memory_is_returned_to_the_os
+[  OK  ] touch_ranges_and_content_preservation
+[  OK  ] huge_pages_are_disabled_by_default
+[  OK  ] page_nodes_edge_cases
+[  OK  ] summarize_counts_everything
+[  OK  ] current_node_matches_topology_for_a_pinned_thread
+[  OK  ] first_touch_places_on_the_toucher_node
+[  OK  ] bind_wins_over_first_touch_for_every_cpu_node_and_memory_node_pair
+[  OK  ] interleave_spreads_pages_evenly
+[  OK  ] policy_is_visible_through_get_mempolicy
+[  OK  ] interleave_dedups_and_sorts_requested_nodes
+[ SKIPPED ] node_the_kernel_does_not_have_falls_back_with_a_reason: real node 1 exists: this fallback path needs a kernel without it
+[  OK  ] nodes_outside_the_topology_or_not_allowed_never_reach_the_kernel
+[  OK  ] injected_kernel_errors_fall_back_or_throw_without_leaking
+[  OK  ] nodemask_layout_matches_the_kernel_abi
+[  OK  ] memory_policy_decoding_covers_every_mode_and_ignores_mode_flags
+[  OK  ] multinode_placement_actually_differs_by_node
+20 run, 0 failed, 1 skipped
+=== EXIT 0 /tests/test_numa_memory
+=== RUN /tests/test_runtime
+[  OK  ] plan_default_uses_every_core_node_major
+[  OK  ] plan_balanced_vs_compact
+[  OK  ] plan_balanced_with_unequal_nodes
+[  OK  ] plan_smt_one_per_core_vs_all_threads
+[  OK  ] plan_sparse_cpu_ids
+[  OK  ] plan_oversubscription_reuses_cpus
+[  OK  ] plan_cgroup_limit_caps_only_the_default
+[  OK  ] plan_explicit_cpus_validated
+[  OK  ] deque_push_pop_semantics
+[  OK  ] deque_owner_and_thieves_see_each_item_exactly_once
+[  OK  ] task_is_move_only_and_unrun_tasks_are_destroyed
+[  OK  ] task_state_is_destroyed_before_wait_returns_even_if_destruction_is_slow
+[  OK  ] task_state_is_destroyed_before_wait_returns
+[  OK  ] runs_every_task_for_various_worker_counts
+[  OK  ] wait_with_nothing_submitted_returns
+[  OK  ] concurrent_submitters_each_task_exactly_once
+[  OK  ] large_task_volume
+[  OK  ] external_submits_round_robin_when_there_is_no_stealing
+[  OK  ] tasks_can_submit_children_and_wait_covers_them
+[  OK  ] wait_from_a_worker_throws_instead_of_deadlocking
+[  OK  ] submit_empty_task_throws
+[  OK  ] first_exception_wins_rest_are_counted_and_all_tasks_run
+[  OK  ] non_std_exceptions_are_captured_and_workers_survive
+[  OK  ] unwaited_exceptions_do_not_escape_shutdown_or_destructor
+[  OK  ] submit_after_shutdown_throws_and_shutdown_is_idempotent
+[  OK  ] shutdown_drains_pending_tasks
+[  OK  ] destructor_drains_pending_tasks
+[  OK  ] children_submitted_during_drain_still_run
+[  OK  ] shutdown_from_inside_a_task_only_starts_draining
+[  OK  ] repeated_create_and_destroy
+[  OK  ] failed_construction_leaves_no_threads_behind
+[  OK  ] strict_affinity_failure_throws_and_cleans_up
+[  OK  ] lenient_affinity_failure_is_reported_in_diagnostics_and_work_still_runs
+[  OK  ] pinning_is_verified_and_tasks_run_on_their_assigned_cpu
+[  OK  ] pin_false_is_reported_as_not_requested
+4 workers, steal policy: topology-aware
+  worker 0: cpu 0 node 0 pinned, observed cpu 0; steals from [1] [2,3]
+  worker 1: cpu 1 node 0 pinned, observed cpu 1; steals from [0] [2,3]
+  worker 2: cpu 2 node 1 pinned, observed cpu 2; steals from [3] [0,1]
+  worker 3: cpu 3 node 1 pinned, observed cpu 3; steals from [2] [0,1]
+[  OK  ] default_config_matches_plan_and_diagnostics_render
+[  OK  ] preferred_node_routes_to_that_nodes_workers
+[  OK  ] idle_workers_sleep_instead_of_spinning
+38 run, 0 failed, 0 skipped
+=== EXIT 0 /tests/test_runtime
+=== RUN /tests/test_stealing
+[  OK  ] victim_order_topology_aware_same_node_first
+[  OK  ] victim_order_remote_nodes_ranked_by_distance_equal_distances_share_a_group
+[  OK  ] victim_order_without_distance_info_groups_remote_nodes_together_after_same_node
+[  OK  ] victim_order_random_is_one_group_of_everybody_else_and_none_is_empty
+[  OK  ] victim_order_single_worker_has_nobody_to_steal_from
+[  OK  ] victim_order_properties_hold_on_random_topologies
+[  OK  ] steal_sweep_exhausts_same_node_victims_before_touching_remote_ones_and_takes_fifo
+[  OK  ] steal_sweep_start_is_uniform_within_a_group
+[  OK  ] executed_counters_conserve_for_every_policy
+[  OK  ] steal_classification_follows_the_topology_not_the_policy
+[  OK  ] balance_wins_over_locality_when_the_only_idle_worker_is_remote
+[  OK  ] hinted_tasks_are_counted_on_or_off_their_node
+[  OK  ] parked_workers_are_woken_to_steal_work_from_a_busy_worker
+[  OK  ] negative_control_without_stealing_the_same_scenario_cannot_finish_early
+[  OK  ] heavy_stealing_all_work_from_one_queue_runs_every_task_exactly_once
+[  OK  ] policy_none_keeps_idle_workers_asleep_even_if_foreign_queues_are_full
+[  OK  ] spin_sweeps_bounds_polling_before_parking
+[  OK  ] detailed_stats_measure_busy_wait_and_idle_time_and_default_off_costs_nothing
+[  OK  ] pinned_workers_never_migrate_and_os_counters_survive_shutdown
+[  OK  ] queue_lock_statistics_count_acquisitions
+[  OK  ] diagnostics_report_the_steal_order
+[  OK  ] parallel_for_covers_every_index_exactly_once_for_many_shapes
+[  OK  ] parallel_for_sum_is_exact_and_wait_has_nothing_left
+[  OK  ] parallel_for_does_not_overflow_near_the_top_of_size_t
+[  OK  ] parallel_for_without_stealing_maps_contiguous_blocks_to_workers_in_order
+[  OK  ] parallel_for_with_fewer_chunks_than_workers_spreads_them_out
+[  OK  ] parallel_for_rethrows_the_first_exception_but_still_runs_every_subrange
+[  OK  ] parallel_for_from_a_worker_throws_and_after_shutdown_throws_without_hanging
+[  OK  ] parallel_for_accepts_const_lvalues_and_rvalues_and_runs_from_many_threads
+[  OK  ] parallel_for_and_plain_tasks_coexist
+30 run, 0 failed, 0 skipped
+=== EXIT 0 /tests/test_stealing
+=== RUN /tests/test_stress
+[  OK  ] wakeup_one_task_at_a_time_never_hangs
+[  OK  ] submit_racing_shutdown_loses_no_accepted_task
+[  OK  ] recursive_fanout_during_perturbed_scheduling
+[  OK  ] concurrent_waiters_and_submitters
+[  OK  ] exception_accounting_is_conserved
+[  OK  ] lifecycle_with_pending_tasks_under_perturbation
+[  OK  ] steal_heavy_all_work_on_one_queue_exactly_once_under_perturbation
+[  OK  ] parked_thieves_are_always_woken_for_work_stuck_behind_a_busy_worker
+[  OK  ] mixed_hints_and_stealing_lose_nothing_and_account_every_hint
+[  OK  ] parallel_for_exactly_once_under_perturbation_with_random_shapes
+[  OK  ] parallel_for_racing_shutdown_never_returns_with_work_still_running
+11 run, 0 failed, 0 skipped
+=== EXIT 0 /tests/test_stress
+=== T1 GUEST END failed=0 ===
+[   32.612931] reboot: Power down

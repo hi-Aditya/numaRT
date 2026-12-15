@@ -1,8 +1,9 @@
 # NumaRT
 
 Topology-aware parallel execution runtime (Linux, C++20). Design and plan: `docs/`.
-Status: Phase 3 (hierarchical work stealing, stats, `parallel_for`) complete; see `docs/ROADMAP.md`.
-No NUMA performance claim exists yet: this repo has only been run on a single-node machine.
+Status: Phase 4 (NUMA-aware memory) complete; see `docs/ROADMAP.md`.
+Correctness has been validated on an emulated 2-node machine (T1, `scripts/t1/run_t1.sh`).
+No NUMA PERFORMANCE claim exists yet: emulated timing is meaningless and no real multi-node hardware (T2) has been used.
 
 ```sh
 cmake -S . -B build -G Ninja && cmake --build build && ctest --test-dir build --output-on-failure
