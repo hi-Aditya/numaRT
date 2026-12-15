@@ -22,6 +22,9 @@ int env_int(const char* name, int def) {
 }
 const int kSeeds = env_int("NUMART_STRESS_SEEDS", 6);
 const int kScale = env_int("NUMART_STRESS_SCALE", 1);
+// Seeds run are kSeedBase+1 .. kSeedBase+kSeeds; the soak script randomises the base and logs it, so any
+// failure is reproducible with NUMART_STRESS_SEED_BASE=<base> NUMART_STRESS_SEEDS=<n>.
+const int kSeedBase = [] { const char* e = std::getenv("NUMART_STRESS_SEED_BASE"); return e ? std::max(0, std::atoi(e)) : 0; }();
 
 template <class Pred>
 bool wait_until(Pred pred, std::chrono::milliseconds limit) {  // polls, so the caller's thread sleeps
@@ -40,7 +43,7 @@ struct SeedScope {
 }  // namespace
 
 TEST(wakeup_one_task_at_a_time_never_hangs) {
-  for (int seed = 1; seed <= kSeeds; ++seed) {
+  for (int seed = kSeedBase + 1; seed <= kSeedBase + kSeeds; ++seed) {
     SeedScope ss(seed);
     std::mt19937 rng(static_cast<unsigned>(seed));
     std::atomic<int> ran{0};
@@ -62,7 +65,7 @@ TEST(wakeup_one_task_at_a_time_never_hangs) {
 }
 
 TEST(submit_racing_shutdown_loses_no_accepted_task) {
-  for (int seed = 1; seed <= kSeeds; ++seed) {
+  for (int seed = kSeedBase + 1; seed <= kSeedBase + kSeeds; ++seed) {
     SeedScope ss(seed);
     std::mt19937 rng(static_cast<unsigned>(seed));
     for (int it = 0; it < 60 * kScale; ++it) {
@@ -101,7 +104,7 @@ TEST(recursive_fanout_during_perturbed_scheduling) {
       for (int k = 0; k < 2; ++k) r.submit([&r, &n, depth] { go(r, n, depth - 1); });
     }
   };
-  for (int seed = 1; seed <= kSeeds; ++seed) {
+  for (int seed = kSeedBase + 1; seed <= kSeedBase + kSeeds; ++seed) {
     SeedScope ss(seed);
     Runtime rt(cfgN(4));
     std::atomic<int> n{0};
@@ -112,7 +115,7 @@ TEST(recursive_fanout_during_perturbed_scheduling) {
 }
 
 TEST(concurrent_waiters_and_submitters) {
-  for (int seed = 1; seed <= kSeeds; ++seed) {
+  for (int seed = kSeedBase + 1; seed <= kSeedBase + kSeeds; ++seed) {
     SeedScope ss(seed);
     std::atomic<long> ran{0};
     Runtime rt(cfgN(3));
@@ -131,7 +134,7 @@ TEST(concurrent_waiters_and_submitters) {
 }
 
 TEST(exception_accounting_is_conserved) {
-  for (int seed = 1; seed <= kSeeds; ++seed) {
+  for (int seed = kSeedBase + 1; seed <= kSeedBase + kSeeds; ++seed) {
     SeedScope ss(seed);
     Runtime rt(cfgN(3));
     std::atomic<long> thrown{0};
@@ -150,7 +153,7 @@ TEST(exception_accounting_is_conserved) {
 }
 
 TEST(lifecycle_with_pending_tasks_under_perturbation) {
-  for (int seed = 1; seed <= kSeeds; ++seed) {
+  for (int seed = kSeedBase + 1; seed <= kSeedBase + kSeeds; ++seed) {
     SeedScope ss(seed);
     std::atomic<long> submitted{0}, ran{0};
     for (int i = 0; i < 80 * kScale; ++i) {
@@ -165,7 +168,7 @@ TEST(lifecycle_with_pending_tasks_under_perturbation) {
 
 TEST(steal_heavy_all_work_on_one_queue_exactly_once_under_perturbation) {
   for (auto pol : {StealPolicy::TopologyAware, StealPolicy::Random}) {
-    for (int seed = 1; seed <= kSeeds; ++seed) {
+    for (int seed = kSeedBase + 1; seed <= kSeedBase + kSeeds; ++seed) {
       SeedScope ss(seed);
       constexpr int N = 4000;
       std::vector<std::atomic<int>> slot(N);
@@ -187,7 +190,7 @@ TEST(steal_heavy_all_work_on_one_queue_exactly_once_under_perturbation) {
 
 TEST(parked_thieves_are_always_woken_for_work_stuck_behind_a_busy_worker) {
   for (auto pol : {StealPolicy::TopologyAware, StealPolicy::Random}) {
-    for (int seed = 1; seed <= kSeeds; ++seed) {
+    for (int seed = kSeedBase + 1; seed <= kSeedBase + kSeeds; ++seed) {
       SeedScope ss(seed);
       std::mt19937 rng(static_cast<unsigned>(seed));
       Config c = cfgN(4);
@@ -210,7 +213,7 @@ TEST(parked_thieves_are_always_woken_for_work_stuck_behind_a_busy_worker) {
 
 TEST(mixed_hints_and_stealing_lose_nothing_and_account_every_hint) {
   Topology topo = synth({cores(0, 2), cores(2, 2)});
-  for (int seed = 1; seed <= kSeeds; ++seed) {
+  for (int seed = kSeedBase + 1; seed <= kSeedBase + kSeeds; ++seed) {
     SeedScope ss(seed);
     Config c = cfgN(4);
     c.pin = false;
@@ -251,7 +254,7 @@ TEST(mixed_hints_and_stealing_lose_nothing_and_account_every_hint) {
 
 TEST(parallel_for_exactly_once_under_perturbation_with_random_shapes) {
   for (auto pol : {StealPolicy::TopologyAware, StealPolicy::Random, StealPolicy::None}) {
-    for (int seed = 1; seed <= kSeeds; ++seed) {
+    for (int seed = kSeedBase + 1; seed <= kSeedBase + kSeeds; ++seed) {
       SeedScope ss(seed);
       std::mt19937 rng(static_cast<unsigned>(seed));
       Config c = cfgN(4);
@@ -274,7 +277,7 @@ TEST(parallel_for_exactly_once_under_perturbation_with_random_shapes) {
 TEST(parallel_for_racing_shutdown_never_returns_with_work_still_running) {
   // If parallel_for returned (or threw) while a chunk still ran, the stack-allocated loop state
   // and the body's captures would be used after free; ASan/TSan would flag it. Also: no hang.
-  for (int seed = 1; seed <= kSeeds; ++seed) {
+  for (int seed = kSeedBase + 1; seed <= kSeedBase + kSeeds; ++seed) {
     SeedScope ss(seed);
     std::mt19937 rng(static_cast<unsigned>(seed));
     for (int it = 0; it < 40 * kScale; ++it) {

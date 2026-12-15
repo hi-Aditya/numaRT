@@ -346,6 +346,50 @@ int cmd_calibrate(const Opts& o) {
   return 0;
 }
 
+std::string slurp_file(const std::string& path, bool* ok = nullptr) {
+  std::ifstream f(path, std::ios::binary);
+  if (ok) *ok = static_cast<bool>(f);
+  std::ostringstream ss;
+  ss << f.rdbuf();
+  return ss.str();
+}
+
+// Re-derives summary / comparisons / placement_comparisons from raw.csv + meta.txt ONLY and compares them
+// byte for byte with the files the run wrote. Exit 0 = identical (the tables are a pure function of the raw data).
+int cmd_summarize(const Opts& o) {
+  bool ok = false;
+  const std::string meta = slurp_file(o.out + "/meta.txt", &ok);
+  if (!ok) die("no meta.txt in " + o.out);
+  size_t nnodes = 1;
+  std::string calib;
+  std::istringstream ms(meta);
+  for (std::string l; std::getline(ms, l);) {
+    if (l.rfind("numa_nodes_with_cpus: ", 0) == 0) nnodes = std::stoul(l.substr(22));
+    if (l.rfind("calibration: ", 0) == 0) calib = l.substr(13);
+  }
+  const bool calibrated = !calib.empty() && calib != "NOT AVAILABLE";
+  std::ifstream raw(o.out + "/raw.csv");
+  if (!raw) die("no raw.csv in " + o.out);
+  const auto cells = cells_from_raw(raw, nnodes, calibrated, calibrated ? calib : "");
+  mkdirs(o.out + "/derived");
+  std::ostringstream sum, cmp, pc;
+  sum << summary_header() << '\n';
+  cmp << comparison_header() << '\n';
+  for (const auto& c : cells) { write_summary(sum, c); write_comparisons(cmp, c); }
+  write_placement_comparisons(pc, cells, nnodes);
+  const std::pair<const char*, std::string> outs[] = {{"summary.csv", sum.str()}, {"comparisons.csv", cmp.str()}, {"placement_comparisons.csv", pc.str()}};
+  int rc = 0;
+  for (const auto& [name, text] : outs) {
+    std::ofstream(o.out + "/derived/" + name, std::ios::binary) << text;
+    bool had = false;
+    const std::string orig = slurp_file(o.out + "/" + name, &had);
+    const bool same = had && orig == text;
+    std::cout << name << ": " << (same ? "IDENTICAL to the run's file" : had ? "DIFFERS from the run's file" : "(no original to compare)") << "\n";
+    if (had && !same) rc = 4;
+  }
+  return rc;
+}
+
 int cmd_firsttouch(const Opts& o) {
   const auto& topo = numart::Topology::system();
   const size_t nn = nodes_with_cpus(topo);
@@ -464,6 +508,7 @@ int main(int argc, char** argv) {
     Opts o = parse(argc, argv);
     if (o.cmd == "calibrate") return cmd_calibrate(o);
     if (o.cmd == "firsttouch") return cmd_firsttouch(o);
+    if (o.cmd == "summarize") return cmd_summarize(o);
     if (o.cmd == "run") return cmd_run(o, false);
     if (o.cmd == "selftest") {
       o.scale = "tiny";

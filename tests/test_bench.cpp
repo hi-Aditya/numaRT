@@ -539,6 +539,35 @@ TEST(pointer_chase_verifies_that_it_walked_one_full_cycle) {
   }), std::runtime_error);
 }
 
+TEST(tables_rederived_from_raw_csv_alone_equal_the_ones_written_during_the_run) {
+  std::ostringstream raw, sum1, cmp1;
+  raw << raw_header() << '\n';
+  sum1 << summary_header() << '\n';
+  cmp1 << comparison_header() << '\n';
+  for (unsigned workers : {1u, 2u}) {
+    ComputeWork w(topo(), 1 << 12, 64, 2);
+    auto ex = execs_of({Cfg::A, Cfg::B, Cfg::D}, workers);
+    CellInfo ci;
+    ci.workers = workers;
+    CellData cd = run_cell(w, ex, ci, quick(), &raw);
+    write_summary(sum1, cd);
+    write_comparisons(cmp1, cd);
+  }
+  std::istringstream in(raw.str());
+  const auto cells = cells_from_raw(in, 1, false, "");
+  CHECK_EQ(cells.size(), size_t{2});
+  std::ostringstream sum2, cmp2;
+  sum2 << summary_header() << '\n';
+  cmp2 << comparison_header() << '\n';
+  for (const auto& c : cells) { write_summary(sum2, c); write_comparisons(cmp2, c); }
+  CHECK(sum1.str() == sum2.str());
+  CHECK(cmp1.str() == cmp2.str());
+  std::istringstream bad("not,a,header\n");
+  bool threw = false;
+  try { cells_from_raw(bad, 1, false, ""); } catch (const std::runtime_error&) { threw = true; }
+  CHECK(threw);
+}
+
 TEST(adaptive_rounds_extend_for_noisy_cells_and_stay_bounded) {
   struct Noisy final : Workload {
     explicit Noisy(const numart::Topology& t) : Workload(t) { name = "noisy"; params = "x=1"; }

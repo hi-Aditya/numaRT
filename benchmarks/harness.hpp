@@ -6,6 +6,8 @@
 
 #include <chrono>
 #include <cstdio>
+#include <cstdlib>
+#include <istream>
 #include <iomanip>
 #include <map>
 #include <memory>
@@ -60,6 +62,15 @@ inline std::string num(double v) {
   char b[48];
   std::snprintf(b, sizeof b, "%.9g", v);
   return b;
+}
+
+// Values are rounded to the precision written to raw.csv BEFORE any statistic is computed, so tables derived
+// later from raw.csv alone are byte-identical to the ones written during the run.
+inline double q9(double v) {
+  if (std::isnan(v)) return v;
+  char b[48];
+  std::snprintf(b, sizeof b, "%.9g", v);
+  return std::strtod(b, nullptr);
 }
 
 inline std::string raw_header() {
@@ -148,11 +159,11 @@ inline CellData run_cell(Workload& w, std::vector<std::unique_ptr<Exec>>& execs,
       t1 = detail::now_s();
     }
     r.d = ex.counters() - c0;
-    r.time_s = t1 - t0;
-    r.units = w.units();
-    r.throughput = r.time_s > 0 ? r.units / r.time_s : std::nan("");
-    r.imbalance = imbalance(r.d);
-    r.remote_frac = w.locality_defined() ? w.tally.remote_fraction() : std::nan("");
+    r.time_s = q9(t1 - t0);
+    r.units = q9(w.units());
+    r.throughput = r.time_s > 0 ? q9(r.units / r.time_s) : std::nan("");
+    r.imbalance = q9(imbalance(r.d));
+    r.remote_frac = q9(w.locality_defined() ? w.tally.remote_fraction() : std::nan(""));
     if (!pages_before.empty()) {
       const auto after = w.sample_pages();
       r.drift = after.size() == pages_before.size() && !after.empty()
@@ -233,6 +244,51 @@ inline CellData run_cell(Workload& w, std::vector<std::unique_ptr<Exec>>& execs,
     do_round(rnd);
   }
   return cd;
+}
+
+// ---- re-deriving cells from raw.csv ----------------------------------------------------------------
+
+// Rebuilds the per-cell timed data from raw.csv text alone (warmup and reference rows are skipped).
+inline std::vector<CellData> cells_from_raw(std::istream& in, size_t nnodes, bool calibrated, const std::string& note) {
+  auto split = [](const std::string& l) {
+    std::vector<std::string> f;
+    std::string cur;
+    for (char c : l) { if (c == ',') { f.push_back(cur); cur.clear(); } else cur += c; }
+    f.push_back(cur);
+    return f;
+  };
+  auto dbl = [](const std::string& x) { return x.empty() ? std::nan("") : std::strtod(x.c_str(), nullptr); };
+  std::string line;
+  if (!std::getline(in, line) || line != raw_header()) throw std::runtime_error("raw.csv: unexpected header");
+  const size_t cols = split(raw_header()).size();
+  // run_cell always starts a cell with one untimed reference row of A (round -1), so that row delimits cells.
+  std::vector<CellData> cells;
+  bool workers_set = false;
+  while (std::getline(in, line)) {
+    if (line.empty()) continue;
+    const auto f = split(line);
+    if (f.size() != cols) throw std::runtime_error("raw.csv: wrong column count");
+    const auto cfg = parse_cfg(f[3]);
+    if (!cfg) throw std::runtime_error("raw.csv: unknown configuration " + f[3]);
+    if (f[7] == "1" && f[6] == "-1") {
+      CellData c;
+      c.tier = f[0]; c.workload = f[1]; c.params = f[2]; c.workers = std::stoul(f[4]); c.placement = f[5];
+      c.nnodes = nnodes; c.calibrated = calibrated; c.calib_note = note;
+      cells.push_back(std::move(c));
+      workers_set = false;
+      continue;
+    }
+    if (cells.empty()) throw std::runtime_error("raw.csv: row before the first cell");
+    CellData& c = cells.back();
+    if (*cfg != Cfg::A && !workers_set) { c.workers = std::stoul(f[4]); workers_set = true; }
+    if (f[7] == "1") continue;  // warmup
+    c.units = dbl(f[9]);
+    c.times[*cfg].push_back(dbl(f[8]));
+    c.remote_frac[*cfg].push_back(dbl(f[21]));
+    c.steal_remote[*cfg].push_back(dbl(f[17]));
+    c.imbalance[*cfg].push_back(dbl(f[20]));
+  }
+  return cells;
 }
 
 // ---- derived tables -------------------------------------------------------------------------------
