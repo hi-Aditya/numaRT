@@ -185,7 +185,11 @@ void NumaBuffer::touch(size_t offset, size_t len) {
 
 std::vector<int> NumaBuffer::page_nodes(size_t stride) const {
   if (!base_) return {};
-  return numart::page_nodes(base_, size_, stride);
+  auto v = numart::page_nodes(base_, size_, stride);
+  // Inside a mapping we own, "no page yet" is reported as -ENOENT by some kernels and -EFAULT by others (6.8 does).
+  for (int& n : v)
+    if (n == -EFAULT) n = -ENOENT;
+  return v;
 }
 
 PlacementSummary NumaBuffer::placement_summary(size_t stride) const { return summarize(page_nodes(stride)); }

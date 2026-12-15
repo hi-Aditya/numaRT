@@ -158,6 +158,7 @@ std::string resolve_tier(const Opts& o, size_t nnodes) {
     if (o.tier.empty() || o.tier == "T0") return "T0";
     die("tier " + o.tier + " was requested but this machine has a single NUMA node (only T0 is possible)");
   }
+  if (o.cmd == "selftest" && o.tier.empty()) return "T1";  // functional check only, never a result
   if (o.tier.empty()) die("this machine has " + std::to_string(nnodes) + " NUMA nodes: pass --tier T1 (emulated/VM, functional only) or T2 (real hardware)");
   if (o.tier == "T0") die("tier T0 means single node, but this machine has " + std::to_string(nnodes) + " nodes");
   if (o.tier != "T1" && o.tier != "T2") die("--tier must be T0, T1 or T2");
