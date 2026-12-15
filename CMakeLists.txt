@@ -26,9 +26,18 @@ endif()
 
 find_package(Threads REQUIRED)
 
-add_library(numart STATIC src/topology.cpp)
+set(NUMART_SOURCES src/topology.cpp src/runtime.cpp)
+add_library(numart STATIC ${NUMART_SOURCES})
 target_include_directories(numart PUBLIC include)
 target_link_libraries(numart PUBLIC numart_options Threads::Threads)
+
+# Same sources + schedule-perturbation points, for the stress tests only.
+if(NUMART_BUILD_TESTS)
+  add_library(numart_hooks STATIC ${NUMART_SOURCES} src/sched_point.cpp)
+  target_include_directories(numart_hooks PUBLIC include)
+  target_link_libraries(numart_hooks PUBLIC numart_options Threads::Threads)
+  target_compile_definitions(numart_hooks PUBLIC NUMART_SCHED_POINTS)
+endif()
 
 if(NUMART_BUILD_EXAMPLES)
   add_subdirectory(examples)

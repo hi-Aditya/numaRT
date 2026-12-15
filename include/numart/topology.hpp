@@ -39,6 +39,9 @@ struct Topology {
   std::vector<NodeInfo> nodes; // sorted by id, never empty
   std::vector<int> allowed_mem_nodes;  // nodes we may allocate from (Mems_allowed ∩ has_memory)
   bool numa_info_available = false;    // false => single synthetic node 0
+  // CPU bandwidth quota of OUR cgroup in cpus (quota/period), 0 = none/unknown.
+  // Only the cgroup this process sits in is read; limits on ancestors are not.
+  double cgroup_cpu_limit = 0.0;
   std::vector<std::string> warnings;   // anything unexpected, for diagnostics
 
   const CpuInfo* cpu(int id) const;    // nullptr if not a permitted cpu

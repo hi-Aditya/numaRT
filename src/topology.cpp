@@ -123,6 +123,38 @@ std::optional<bool> meminfo_has_memory(const fs::path& p) {
   return std::nullopt;
 }
 
+// cgroup v2: "<quota|max> <period>" in cpu.max; v1: cfs_quota_us (-1 = none) + cfs_period_us.
+double read_cgroup_cpu_limit(const fs::path& sysfs_root, std::vector<std::string>& warn) {
+  auto from_pair = [&](const std::string& what, std::string_view quota, std::string_view period) -> double {
+    quota = trim(quota);
+    period = trim(period);
+    if (quota == "max" || quota == "-1") return 0.0;
+    auto q = parse_long(quota, false);
+    auto p = parse_long(period, false);
+    if (!q || !p || *p <= 0 || *q <= 0) {
+      warn.push_back(what + ": malformed cpu quota; ignored");
+      return 0.0;
+    }
+    return static_cast<double>(*q) / static_cast<double>(*p);
+  };
+  const fs::path cg = sysfs_root / "fs/cgroup";
+  if (auto v2 = read_file(cg / "cpu.max")) {
+    std::string_view sv = trim(*v2);
+    size_t sp = sv.find_first_of(" \t");
+    if (sp == std::string_view::npos) {
+      warn.push_back((cg / "cpu.max").string() + ": malformed cpu quota; ignored");
+      return 0.0;
+    }
+    return from_pair((cg / "cpu.max").string(), sv.substr(0, sp), sv.substr(sp + 1));
+  }
+  for (const char* dir : {"cpu", "cpu,cpuacct"}) {
+    auto q = read_file(cg / dir / "cpu.cfs_quota_us");
+    auto p = read_file(cg / dir / "cpu.cfs_period_us");
+    if (q && p) return from_pair((cg / dir).string(), *q, *p);
+  }
+  return 0.0;
+}
+
 std::string json_escape(const std::string& s) {
   std::string o;
   for (unsigned char c : s) {
@@ -224,6 +256,7 @@ std::string Topology::to_json() const {
   std::string s = "{";
   s += "\"numa_info_available\":" + std::string(numa_info_available ? "true" : "false");
   s += ",\"physical_cores\":" + std::to_string(physical_core_count());
+  s += ",\"cgroup_cpu_limit\":" + std::to_string(cgroup_cpu_limit);
   s += ",\"cpus\":[";
   for (size_t i = 0; i < cpus.size(); ++i) {
     const auto& c = cpus[i];
@@ -252,7 +285,9 @@ std::string Topology::to_text() const {
   std::ostringstream o;
   o << "permitted cpus: " << cpus.size() << ", physical cores: " << physical_core_count()
     << ", numa nodes: " << nodes.size()
-    << (numa_info_available ? "" : " (synthetic: NUMA info unavailable)") << "\n";
+    << (numa_info_available ? "" : " (synthetic: NUMA info unavailable)");
+  if (cgroup_cpu_limit > 0) o << ", cgroup cpu limit: " << cgroup_cpu_limit;
+  o << "\n";
   for (const auto& n : nodes) {
     o << "  node " << n.id << (n.has_memory ? "" : " [no memory]") << " cpus=" << json_ints(n.cpus);
     if (!n.distance.empty()) o << " distance=" << json_ints(n.distance);
@@ -336,6 +371,8 @@ Topology discover(const DiscoverOptions& opt) {
   for (auto& c : t.cpus)
     for (const auto& o : t.cpus)
       if (o.core == c.core) c.smt_siblings.push_back(o.id);  // cpus already sorted by id
+
+  t.cgroup_cpu_limit = read_cgroup_cpu_limit(opt.sysfs_root, warn);
 
   // 4. NUMA nodes.
   std::vector<int> ids;

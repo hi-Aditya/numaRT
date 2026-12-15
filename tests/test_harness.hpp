@@ -1,10 +1,13 @@
 // Minimal in-repo test harness (no external dependency, builds offline).
 #pragma once
 
+#include <chrono>
+#include <cstdlib>
 #include <exception>
 #include <iostream>
 #include <sstream>
 #include <string>
+#include <thread>
 #include <vector>
 
 namespace numart_test {
@@ -35,7 +38,20 @@ std::string show(const std::vector<T>& v) {
   return s + "]";
 }
 
+// A lost wakeup or deadlock must FAIL a test, not hang CI forever.
+inline void start_watchdog() {
+  const char* e = std::getenv("NUMART_TEST_TIMEOUT");
+  const long secs = e ? std::atol(e) : 300;
+  if (secs <= 0) return;
+  std::thread([secs] {
+    std::this_thread::sleep_for(std::chrono::seconds(secs));
+    std::cerr << "[ TIMEOUT ] test run exceeded " << secs << "s: hang or deadlock?\n";
+    std::_Exit(124);
+  }).detach();
+}
+
 inline int run(int argc, char** argv) {
+  start_watchdog();
   const std::string filter = argc > 1 ? argv[1] : "";
   int ran = 0, skipped = 0, failed_tests = 0;
   for (const Case& c : registry()) {

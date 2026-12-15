@@ -135,36 +135,40 @@ building it speculatively.
 steal count; evaluate only if remote-steal overhead shows up in profiles.
 
 ### Parking and wakeup (the main correctness risk)
-Eventcount over a single mutex/condvar, used **only on the sleep path**:
-```
-struct Parking { std::atomic<uint64_t> epoch; std::atomic<int> sleepers;
-                 std::mutex m; std::condition_variable cv; };
-```
-Consumer (no work found after spinning):
-1. `sleepers.fetch_add(1, seq_cst)`; `key = epoch.load(seq_cst)`
-2. **Recheck** every deque (`size_hint` then, if non-zero, a real locked probe)
-   and the stop flag. Work found → `sleepers--`, go run it.
-3. `lock m; if (epoch == key && !stop) cv.wait(m, pred)`; `sleepers--`.
 
-Producer (after the push completes):
-1. `epoch.fetch_add(1, seq_cst)`
-2. `if (sleepers.load(seq_cst) > 0) { lock m; unlock m; cv.notify_one(); }`
-   (taking the mutex between epoch change and notify closes the window between
-   a consumer's epoch check and its `wait`).
+**Implemented in Phase 2 (changed from the Phase 0 proposal).** Phase 0 proposed
+one global eventcount with `notify_one`. With no stealing a task can only be run
+by *its* worker, so waking an arbitrary sleeper can wake the wrong thread and
+leave the right one asleep. The implementation therefore uses a **per-worker
+parker**: `{mutex, condvar, atomic<bool> sleeping}`.
 
-Why this has no lost wakeup: producer does *push → epoch++ → read sleepers*;
-consumer does *sleepers++ → read epoch → recheck queues → wait-if-epoch-unchanged*.
-With seq_cst on both atomics, either the producer sees `sleepers>0` and
-notifies, or the consumer sees the new epoch/the pushed task in its recheck.
-The cost for non-sleeping workloads is one atomic RMW + one atomic load per
-submit on a read-mostly line.
+Worker (queue empty):
+1. lock `p.m`; `sleeping.store(true, seq_cst)`
+2. **recheck** `dq.size_hint()` (and `should_exit()`); work present -> go run it
+3. otherwise `cv.wait(lock)` in a loop (spurious wakeups just recheck); on leaving,
+   `sleeping.store(false)`.
 
-`notify_one` wakes an arbitrary parked worker. **[OPEN]** Waking a worker on the
-*same node as the target queue* first is a natural topology-aware refinement
-(per-node parking lists). Not in v1; revisit with data.
+Producer (after the push, which stores `size_hint` with seq_cst):
+1. `if sleeping.load(seq_cst)`: lock `p.m`, unlock, `cv.notify_one()`.
 
-TSan note: no `atomic_thread_fence` is used (TSan does not model it); ordering
-comes from seq_cst RMW/loads and mutexes only.
+Why there is no lost wakeup: the producer does *push -> read sleeping*; the worker
+does *write sleeping -> read size_hint*. With both seq_cst, at least one side sees
+the other. If the producer sees `sleeping`, taking the mutex serializes it against
+the worker, which holds the mutex from setting the flag until it is inside
+`wait()`: so the notify cannot land in the gap. If the worker sees the task, it
+never sleeps. Busy workers cost producers one relaxed-cost atomic load, no mutex.
+
+Exit wakeups do not use the flag: `wake_all()` locks and notifies every parker
+unconditionally, called by `begin_shutdown()` (if `pending == 0`) and by whichever
+`finish_one()` drops `pending` to 0 while `state != Running`. Workers exit only
+when `state != Running && pending == 0` (state is read first; see Shutdown).
+
+**Phase 3 will need an addition**, not a redesign: with stealing, a producer should
+also wake one *idle* worker (preferably on the target's node) so someone can steal.
+That is the cost/benefit question Phase 3 must measure; it is not decided yet.
+
+TSan note: no `atomic_thread_fence`; ordering comes from seq_cst operations and
+mutexes only.
 
 ### Cost accepted in v1
 `pending_` (one global atomic) is touched twice per task. This is a shared
@@ -189,11 +193,12 @@ still be destroyed by the deque destructor, never leaked.
 
 ### 4.2 Public API
 ```cpp
-struct Config { size_t workers = 0 /*0 = auto*/; CpuPolicy cpu_policy; NodeSpread node_spread;
-                bool pin = true; bool strict_affinity = false;
-                StealPolicy steal = StealPolicy::TopologyAware;
-                unsigned spin_sweeps = 2; bool detailed_stats = false;
-                std::optional<Topology> topology_override; /* tests */ };
+struct Config { size_t workers = 0 /*0 = auto*/; CpuPolicy cpu_policy; std::vector<int> explicit_cpus;
+                NodeSpread node_spread; bool pin = true; bool strict_affinity = false;
+                bool respect_cgroup_limit = true;          // caps the DEFAULT worker count only
+                std::optional<Topology> topology_override; // tests / what-if
+                int test_fail_spawn_at_worker = -1;        // testing only
+                /* Phase 3 adds: StealPolicy steal; unsigned spin_sweeps; bool detailed_stats; */ };
 struct SubmitOptions { int preferred_node = -1; };
 
 class Runtime {
@@ -226,8 +231,11 @@ class Runtime {
 - Increment **before** the push; decrement (`release`) in a scope guard after the
   task body returns *or throws*. A running task's children are incremented
   before the parent decrements, so `pending_==0` really means quiescent.
-- `wait()`: `cv.wait(pending_.load(acquire)==0)`. The release/acquire pair gives
-  the waiter visibility of all task side effects.
+- `wait()`: loop `while (pending != 0) cv.wait(lk)` under `wait_m`; the last
+  finisher locks/unlocks `wait_m` before `notify_all`, so it cannot slip between
+  the waiter's check and its block (mutation-tested). A task's captured state is
+  destroyed **before** `pending` is decremented, so `wait()` returning implies
+  every closure is already gone (callers may capture references to locals).
 - `parallel_for` seeding: one contiguous range per worker; each range-task
   splits recursively in half down to `grain`, pushing the upper half to its own
   deque and continuing with the lower half. Steals therefore take large
@@ -339,6 +347,23 @@ std::vector<int> page_nodes(const void* p, size_t bytes, size_t stride); // move
 | R12 | Constructor failure leaks threads | RAII start guard | fault-injection test |
 | R13 | Exception escaping a thread (`std::terminate`) | catch-all around every task | throw test, non-`std::exception` throw |
 | R14 | Spurious pass: stats say "same-node steal" but policy untested | `victim_order` builder is a pure function, unit-tested with synthetic topologies | deterministic ordering tests |
+
+## 7a. Phase 2 implementation notes (what is actually built)
+- `submit(Task)` plus a template overload for any `void()` callable; `Task` is public
+  and move-only. Empty task -> `std::invalid_argument`.
+- Default worker count = candidates by `cpu_policy`, capped by the cgroup CPU quota
+  (`floor(quota/period)`, minimum 1) when `workers == 0`. An explicit `workers` or
+  `Explicit` cpu list is never capped. Only our own cgroup's quota is read.
+- `shutdown()` called from inside a task only *starts* draining (a worker cannot
+  join itself); a later external `shutdown()`/destructor joins.
+- `strict_affinity` checks the `sched_setaffinity` result **and** a read-back of the
+  mask (exactly `{cpu}`) **and** `sched_getcpu() == cpu`.
+- Construction failure (thread creation, strict affinity) stops and joins every
+  started worker before throwing (tested with fault injection + `/proc` thread count).
+- Test-only `NUMART_SCHED_POINT` hooks live in a separate `numart_hooks` library so
+  the shipped library contains no perturbation code.
+- With no stealing, external submits distribute round-robin (exactly, in a test).
+  Phase 3 replaces that assertion with conservation checks.
 
 ## 8. Known limits of this design (stated up front)
 - Mutex deques will cap scalability at very small grains; accepted per the brief.

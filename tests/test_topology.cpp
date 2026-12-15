@@ -535,6 +535,39 @@ TEST(json_and_text_render_without_crashing_and_escape_warnings) {
   CHECK(!t.to_text().empty());
 }
 
+// ------------------------------------------------------------ cgroup limit
+
+TEST(cgroup_v2_cpu_max) {
+  Fixture f;
+  build_two_node(f);
+  f.write("sys/fs/cgroup/cpu.max", "250000 100000\n");
+  CHECK(discover(f.opts({0, 1, 2, 3})).cgroup_cpu_limit == 2.5);
+  f.write("sys/fs/cgroup/cpu.max", "max 100000\n");
+  CHECK(discover(f.opts({0, 1, 2, 3})).cgroup_cpu_limit == 0.0);
+}
+
+TEST(cgroup_v1_cfs_quota) {
+  Fixture f;
+  build_two_node(f);
+  f.write("sys/fs/cgroup/cpu/cpu.cfs_quota_us", "300000\n");
+  f.write("sys/fs/cgroup/cpu/cpu.cfs_period_us", "100000\n");
+  CHECK(discover(f.opts({0, 1, 2, 3})).cgroup_cpu_limit == 3.0);
+  f.write("sys/fs/cgroup/cpu/cpu.cfs_quota_us", "-1\n");
+  CHECK(discover(f.opts({0, 1, 2, 3})).cgroup_cpu_limit == 0.0);
+}
+
+TEST(cgroup_limit_absent_or_malformed_is_no_limit) {
+  Fixture f;
+  build_two_node(f);
+  CHECK(discover(f.opts({0, 1, 2, 3})).cgroup_cpu_limit == 0.0);
+  for (const char* bad : {"garbage", "100000", "0 100000", "50000 0", "x y"}) {
+    f.write("sys/fs/cgroup/cpu.max", std::string(bad) + "\n");
+    Topology t = discover(f.opts({0, 1, 2, 3}));
+    CHECK(t.cgroup_cpu_limit == 0.0);
+    CHECK(!t.warnings.empty());
+  }
+}
+
 // ------------------------------------------------------------ real system
 
 TEST(real_system_is_consistent) {
